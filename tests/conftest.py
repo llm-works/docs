@@ -8,8 +8,9 @@ from typing import Any
 import pytest
 from appinfra.log import LogConfig, Logger, LoggerFactory
 
-# Gives each test the suite of its marker or its tests/<suite>/ directory
-pytest_plugins = ["appinfra.pytest_suites"]
+# pytest_suites gives each test the suite of its marker or its tests/<suite>/ directory;
+# testing destroys the loggers a test creates, so the next test can create the same name
+pytest_plugins = ["appinfra.pytest_suites", "appinfra.testing"]
 
 
 @pytest.fixture(scope="session")

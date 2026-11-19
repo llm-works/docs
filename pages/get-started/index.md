@@ -23,7 +23,7 @@ From nothing to a running agent: what the platform is, how to install it, and a 
 
 -   :lucide-rocket:{ .lw-card-icon }
 
-    **[Quickstart: your first agent](quickstart.md)**
+    **[Hello World! agent](quickstart.md)**
 
     Build and run a small agent that uses the whole stack.
 

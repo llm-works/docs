@@ -28,7 +28,7 @@ nav = [
     "get-started/index.md",
     { "What is LLM Works" = "get-started/what-is-llm-works.md" },
     { "Installation" = "get-started/installation.md" },
-    { "Quickstart: your first agent" = "get-started/quickstart.md" },
+    { "Hello World! agent" = "get-started/quickstart.md" },
   ] },
   { "How-to guides" = [
     "how-to/index.md",
@@ -135,6 +135,9 @@ pymdownx.details = {}
 pymdownx.highlight.anchor_linenums = true
 pymdownx.inlinehilite = {}
 pymdownx.superfences = {}
+# Pages show runnable code from examples/ verbatim (--8<-- "get-started/hello_world.py"); the
+# same files run in CI (tests/integration/test_examples.py), so a page and its code cannot drift
+pymdownx.snippets = { base_path = ["examples"], check_paths = true }
 # Icons in pages, e.g. :lucide-rocket: on cards
 pymdownx.emoji = { emoji_index = "zensical.extensions.emoji.twemoji", emoji_generator = "zensical.extensions.emoji.to_svg" }
 

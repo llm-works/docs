@@ -72,6 +72,20 @@ jobs:
     needs: lint
     timeout-minutes: 10
 
+    # PostgreSQL with pgvector for the examples that use llm-kelt (tests/integration/test_examples.py)
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DOCS_EXAMPLES_PG_URL: postgresql://postgres:@localhost:5432/docs
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -89,7 +103,7 @@ jobs:
           python -m pip install --upgrade pip
           # TODO: remove after appinfra is released to PyPI
           python -m pip install "appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
-          python -m pip install -e ".[dev]"
+          python -m pip install -e ".[dev,examples]"
 
       - name: Run unit and integration tests
         run: python -m pytest tests/ -m "unit or integration" -v --tb=short
@@ -158,6 +172,20 @@ jobs:
     needs: lint
     timeout-minutes: 10
 
+    # Runs the same tests as the Test job, the examples that use llm-kelt included
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DOCS_EXAMPLES_PG_URL: postgresql://postgres:@localhost:5432/docs
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -175,7 +203,7 @@ jobs:
           python -m pip install --upgrade pip
           # TODO: remove after appinfra is released to PyPI
           python -m pip install "appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
-          python -m pip install -e ".[dev]"
+          python -m pip install -e ".[dev,examples]"
 
       - name: Run tests with coverage
         run: >-
