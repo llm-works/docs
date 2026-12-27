@@ -39,14 +39,18 @@ dependencies = [
 dev = [
     # check: ruff, mypy, pytest, pytest-cov, pytest-xdist and the make check tooling
     "appinfra[check]>=0.14.0",
-    # the browser smoke test of the built site (tests/e2e); its browser is installed separately
+]
+# The browser smoke test of the built site (tests/e2e); its browser is installed separately.
+# An extra of its own: pytest loads every installed plugin, so in an environment other projects
+# share, pytest-playwright would run in their tests too (it breaks pytest-in-pytest tests).
+e2e = [
     "pytest-playwright>=0.7",
     # gives pytest-playwright its base_url fixture; without it the plugin's own fallback warns
     # under pytest 9 (session fixture defined as an instance method)
     "pytest-base-url>=2.1",
 ]
 # The released packages the site's own example code (examples/) runs against; its test installs
-# these. appinfra comes from the dev extra above, at the version llm-infer requires or later.
+# these. appinfra comes from the dev extra, at the version llm-infer requires or later.
 examples = [
     "llm-gent==0.4.1",
     "llm-kelt==0.5.1",
