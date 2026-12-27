@@ -123,7 +123,9 @@ html { font-size: 20px; }
   color: var(--text-muted);
 }
 
-/* --- Tables: compact rows (the theme's padding makes a one-line parameter row ~48px tall) --- */
+/* --- Tables: the sidebar's and card descriptions' 14px (the theme's .64rem is 12.8px, small next
+   to the 16px body text), in compact rows (its padding makes a one-line row ~48px tall) --- */
+.md-typeset table:not([class]) { font-size: 14px; }
 .md-typeset table:not([class]) th,
 .md-typeset table:not([class]) td {
   padding: 0.4em 0.9em;
@@ -237,9 +239,9 @@ html { font-size: 20px; }
 .md-nav--primary .md-nav__link--active,
 .md-nav--primary .md-nav__link:hover { color: var(--accent); }
 
-/* A section's row, its title and its arrow, is one item (a click on either opens the section's
-   page, tree-toggle.js): it highlights as one, like a page's row, instead of the theme's two
-   boxes. !important: the theme's hover rules for the two boxes are more specific. */
+/* A section's row, its title and its arrow, highlights as one item, like a page's row, instead of
+   the theme's two boxes. !important: the theme's hover rules for the two boxes are more
+   specific. */
 .md-nav--primary .md-nav__container > .md-nav__link { background: none !important; }
 .md-nav--primary .md-nav__container:hover {
   background-color: var(--md-default-fg-color--lightest);
@@ -295,6 +297,13 @@ html { font-size: 20px; }
     border-bottom: 1px solid var(--edge-raised);
   }
   .md-sidebar--primary .md-sidebar__inner { padding: 8px 0; }
+}
+
+/* Empty room below the tree, so that it stays in place when a section closes (tree-scroll.js) */
+.md-sidebar--primary .md-sidebar__inner::after {
+  content: "";
+  display: block;
+  height: var(--lw-tree-room, 0);
 }
 
 /* --- Header: the main site's nav (nav.css) inside the theme's sticky header --- */
