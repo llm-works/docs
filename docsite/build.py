@@ -12,7 +12,7 @@ from appinfra.log import Logger
 
 from .config import BuildConfig, NavItem, Package
 from .fetch import PackageFetcher, fetch_nav, fetch_text
-from .links import link_to_repo
+from .links import follow_renames, link_to_repo
 from .navtree import SectionIndex, index_sections, package_nav, page_title, render_section_index
 from .reference import reference_modules, reference_nav, reference_pages
 from .siteconf import render_site_config
@@ -69,7 +69,8 @@ class Build:
     def _stage_package(self, pkg: Package, stager: DocsStager, plan: dict[str, Source]) -> None:
         """Add a package's docs, its reference and its generated section pages to `plan`."""
         checkout = self._cfg.site.build_dir / pkg.name
-        files = text_pages(link_to_repo(self._lg, pkg, checkout, stager.files(pkg, checkout)))
+        linked = link_to_repo(self._lg, pkg, checkout, stager.files(pkg, checkout))
+        files = text_pages(follow_renames(pkg, linked))
         merge(plan, {f"{pkg.name}/{path}": src for path, src in files.items()}, pkg.name)
         modules = self._reference_modules(pkg)
         if modules is not None:

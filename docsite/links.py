@@ -9,6 +9,9 @@ links point nowhere. A link whose target lies outside the docs root but inside t
 exists at the ref, is rewritten to that file on GitHub at the ref. Links into the docs tree, to
 files that do not exist, or out of the repo are left as written, so the build still warns about
 them.
+
+A page staged under another name (`rename`) may move to another directory: the links to it, and
+its own, follow (follow_renames).
 """
 
 import os
@@ -16,6 +19,7 @@ import posixpath
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -65,34 +69,17 @@ class RepoLinks:
         """`text` of the doc at repo path `doc`, with its links out of the docs tree pointing at
         the repo, and how many were rewritten."""
         doc_dir = posixpath.dirname(doc)
-        count = 0
-
-        def target(match: re.Match[str]) -> str:
-            nonlocal count
-            url = self._url(match.group(2), doc_dir)
-            if url is None:
-                return match.group(0)
-            count += 1
-            return match.group(1) + url
-
-        lines = text.splitlines(keepends=True)
-        out = [
-            _outside_code(line, target) if prose else line
-            for line, prose in zip(lines, prose_flags(lines), strict=True)
-        ]
-        return "".join(out), count
+        return _rewrite(text, lambda target: self._url(target, doc_dir))
 
     def _url(self, target: str, doc_dir: str) -> str | None:
         """The repo address for a link target that leaves the docs tree; None to keep it."""
-        raw = target[1:-1] if target.startswith("<") else target
-        if not raw or raw.startswith(("#", "/")) or _SCHEME.match(raw):
+        parts = _resolve(target, doc_dir)
+        if parts is None:
             return None
-        cut = min((i for i in (raw.find("#"), raw.find("?")) if i >= 0), default=len(raw))
-        path = posixpath.normpath(posixpath.join(doc_dir, unquote(raw[:cut])))
+        path, rest = parts
         inside = path == self.docs_root or path.startswith(self.docs_root + "/")
         if inside or path.startswith("../") or path == ".." or path not in self.paths:
             return None
-        rest = raw[cut:]
         if path.lower().endswith(_IMAGES):
             # A blob URL is GitHub's page for the file; raw=true redirects to the image itself
             rest = "?raw=true" + ("&" + rest[1:] if rest.startswith("?") else rest)
@@ -125,9 +112,66 @@ def link_to_repo(
     return linked
 
 
+def follow_renames(pkg: Package, files: Mapping[str, Source]) -> dict[str, Source]:
+    """`files` (by site path), with links to and from the package's renamed pages adjusted."""
+    out = dict(files)
+    if not pkg.rename:
+        return out
+    for doc in (path for path in pkg.files if path.endswith(".md")):
+        src = files[pkg.site_path(doc)]
+        text = src if isinstance(src, str) else src.read_text(encoding="utf-8")
+        text, count = _rewrite(text, partial(_renamed_url, pkg, doc))
+        if count:
+            out[pkg.site_path(doc)] = text
+    return out
+
+
+def _renamed_url(pkg: Package, doc: str, target: str) -> str | None:
+    """The link target from where `doc` is staged; None to keep it, when neither end moved."""
+    parts = _resolve(target, posixpath.dirname(doc))
+    if parts is None:
+        return None
+    path, rest = parts
+    if pkg.site_path(doc) == doc and pkg.site_path(path) == path:
+        return None
+    folder = posixpath.dirname(pkg.site_path(doc)) or "."
+    return quote(posixpath.relpath(pkg.site_path(path), folder)) + rest
+
+
 def _repo_path(src: Path, checkout: Path) -> str:
     """The file's path in the repo."""
     return src.relative_to(checkout).as_posix()
+
+
+def _resolve(target: str, folder: str) -> tuple[str, str] | None:
+    """The path a relative link target in `folder` names, and its query and fragment; None for a
+    target that is not a relative path."""
+    raw = target[1:-1] if target.startswith("<") else target
+    if not raw or raw.startswith(("#", "/")) or _SCHEME.match(raw):
+        return None
+    cut = min((i for i in (raw.find("#"), raw.find("?")) if i >= 0), default=len(raw))
+    return posixpath.normpath(posixpath.join(folder, unquote(raw[:cut]))), raw[cut:]
+
+
+def _rewrite(text: str, url: Callable[[str], str | None]) -> tuple[str, int]:
+    """`text` with each link target outside code replaced by `url` of it (None keeps it), and how
+    many were replaced."""
+    count = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal count
+        new = url(match.group(2))
+        if new is None:
+            return match.group(0)
+        count += 1
+        return match.group(1) + new
+
+    lines = text.splitlines(keepends=True)
+    out = [
+        _outside_code(line, replace) if prose else line
+        for line, prose in zip(lines, prose_flags(lines), strict=True)
+    ]
+    return "".join(out), count
 
 
 def _outside_code(line: str, replace: Callable[[re.Match[str]], str]) -> str:

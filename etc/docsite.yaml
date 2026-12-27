@@ -46,7 +46,8 @@ brand:
 # the site nav and its allowlist at once: only the files it lists are published, in that order.
 # An entry is a path (titled by the page's heading), {Title: path}, or {Section: [entries]}. A
 # file that is not a page, such as an image a page shows, is published but stays out of the nav.
-# No wildcards: a new file must be listed to ship. `rename` stages a file under another name.
+# No wildcards: a new file must be listed to ship. `rename` stages a file under another name, and
+# the links between the package's pages follow it.
 # `reference` adds an API reference generated from the package's docstrings; its `exclude` lists
 # subpackages to leave out, as dotted paths relative to the package (default: [examples]). Each
 # package also needs a landing page, pages/<name>/index.md, and an entry
@@ -61,6 +62,8 @@ packages:
       README.md: user-guide.md
       # A plain-text file renamed to .md is published as a page, its text in a code block
       LICENSE: license.md
+      # A section opens its folder's index: this makes the module's page the Runtime section's own
+      api/runtime.md: api/runtime/index.md
     # Generated from the docstrings at the ref: one page per package and subpackage of appinfra/
     reference:
       package: appinfra
@@ -109,9 +112,17 @@ packages:
           - api/net.md
           - api/time.md
           - api/version.md
-          - api/observability.md
+          - Runtime:
+              - api/runtime.md
+              - Tasks: api/runtime/tasks.md
+              - Stopping: api/runtime/stopping.md
+              - Processes: api/runtime/processes.md
+              - Channels: api/runtime/channels.md
+              - Scopes, groups and pools: api/runtime/scopes.md
+              - Scheduler: api/runtime/scheduler.md
+              - Threads: api/runtime/threads.md
           - api/service.md
-          - api/subprocess.md
+          - api/interrupt.md
           - api/utilities.md
           - api/errors.md
       - Security policy: SECURITY.md

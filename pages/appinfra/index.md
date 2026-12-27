@@ -29,7 +29,7 @@ builder APIs throughout. The other LLM Works packages build on it.
 
 -   :lucide-compass:{ .lw-card-icon }
 
-    **[Guides](guides/configuration-precedence.md)**{ #guides }
+    **[Guides](guides/index.md)**{ #guides }
 
     Configuration, logging, testing helpers and the development tooling.
 
