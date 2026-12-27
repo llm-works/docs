@@ -10,11 +10,13 @@ site_dir = "site"
 copyright = "&copy; 2026 LLM Works LLC"
 # The main site's brand tokens and nav styles first (fetched by docsite), then this site's own
 extra_css = ["assets/brand/tokens.css", "assets/brand/nav.css", "assets/extra.css"]
+# tree-reset.js before the other tree scripts: it clears what they read when they load.
 # tree-open.js before tree-scroll.js: it reopens sections in a new tree before that one measures it
 extra_javascript = [
   "assets/theme-sync.js",
   "assets/search-open.js",
   "assets/search-colors.js",
+  "assets/tree-reset.js",
   "assets/tree-open.js",
   "assets/tree-prev.js",
   "assets/tree-scroll.js",

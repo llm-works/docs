@@ -103,3 +103,14 @@ def test_tree_stays_in_place_and_only_the_arrow_closes_a_section(page: Page, sit
     # The title of the page already open
     sections.last.locator(f"{ROW} > a").click()
     expect(sections.last.locator(TOGGLE)).to_be_checked()
+
+
+def test_reset_in_the_address_shows_the_tree_as_on_a_first_visit(page: Page, site_url: str) -> None:
+    """?reset closes the sections opened earlier in the tab, and is dropped from the address."""
+    open_sections = page.locator(f"{TREE} .md-nav__toggle:checked")
+    page.goto(f"{site_url}/appinfra/")
+    page.goto(f"{site_url}/")
+    expect(open_sections).not_to_have_count(0)
+    page.goto(f"{site_url}/?reset")
+    expect(open_sections).to_have_count(0)
+    expect(page).to_have_url(f"{site_url}/")
