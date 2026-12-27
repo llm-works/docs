@@ -14,6 +14,7 @@ extra_css = ["assets/brand/tokens.css", "assets/brand/nav.css", "assets/extra.cs
 extra_javascript = [
   "assets/theme-sync.js",
   "assets/search-open.js",
+  "assets/search-colors.js",
   "assets/tree-open.js",
   "assets/tree-prev.js",
   "assets/tree-scroll.js",
