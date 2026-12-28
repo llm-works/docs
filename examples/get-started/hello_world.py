@@ -14,7 +14,9 @@ import os
 from typing import Any
 
 from appinfra.log import create_root_lg
-from llm_gent import Agent, AgentFactory, LLMTrait
+from llm_gent import Platform, PlatformFactory
+from llm_gent.agents.default import ChatAgent
+from llm_gent.agents.default import Factory as PromptAgentFactory
 
 
 def llm_config() -> dict[str, Any]:
@@ -26,37 +28,35 @@ def llm_config() -> dict[str, Any]:
                 "type": "openai_compatible",
                 "base_url": os.getenv("LLM_BASE_URL", "http://localhost:8000/v1"),
                 "model": os.getenv("LLM_MODEL", "default"),
+                "api_key": os.getenv("OPENAI_API_KEY"),
             }
         },
     }
 
 
-def build_agent() -> Agent:
-    """An agent with two traits: llm (model access) and directive (its system prompt)."""
-    lg = create_root_lg(level="warning")
-    return AgentFactory(lg).from_config(
+def build_agent(platform: Platform) -> ChatAgent:
+    """An agent with a system prompt that answers questions."""
+    agent = PromptAgentFactory(platform).from_config(
         {
             "identity": {"name": "hello-agent"},
-            "llm": llm_config(),
             "directive": "You are a concise assistant.",
-            "traits": {"required": ["llm", "directive"]},
+            "tools": {"complete_task": {}},
+            "chat": {},
         }
     )
-
-
-def ask(agent: Agent, question: str) -> str:
-    """Send one user message; the directive is prepended as the system message."""
-    result = agent.require_trait(LLMTrait).complete([{"role": "user", "content": question}])
-    return result.content
+    assert isinstance(agent, ChatAgent)  # what the chat section makes it
+    return agent
 
 
 def main() -> None:
-    agent = build_agent()
-    agent.start()
-    try:
-        print(ask(agent, "Say hello."))
-    finally:
-        agent.stop()
+    lg = create_root_lg(level="warning")
+    with PlatformFactory(lg).from_config({"llm": llm_config()}) as platform:
+        agent = build_agent(platform)
+        agent.start()
+        try:
+            print(agent.ask("Say hello.").content)
+        finally:
+            agent.stop()
 
 
 if __name__ == "__main__":

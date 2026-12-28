@@ -29,6 +29,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # The published site documents released packages; a manual build of another branch may use any
+      - name: Require release tags
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if grep -nE '^ +ref:' etc/docsite.yaml | grep -vE 'ref: v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error file=etc/docsite.yaml::every package needs a release tag as its ref"
+            exit 1
+          fi
+
       # No dependency cache: a cache shared with other workflows could feed this publishing build
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -43,7 +52,7 @@ jobs:
           # editable: the build reads etc/docsite.yaml relative to the docsite sources
           python -m pip install -e .
 
-      # The committed etc/docsite.yaml only: each package at its release tag, no INFRA_* overrides
+      # The committed etc/docsite.yaml only, no INFRA_* overrides
       - name: Build the site
         run: |
           python -m docsite build

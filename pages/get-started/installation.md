@@ -46,4 +46,4 @@ llm-kelt at it.
 
 ## Next
 
-[Hello World! agent](quickstart.md): a first agent, in about thirty lines.
+[Hello World! agent](quickstart.md): a first agent, in about fifty lines.

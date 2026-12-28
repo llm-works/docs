@@ -8,6 +8,8 @@ question with the graph's facts in its prompt. Needs PostgreSQL with pgvector (`
 and a model behind an OpenAI-compatible API:
 
     LLM_BASE_URL=http://localhost:8000/v1 LLM_MODEL=my-model python knowledge_graph_agent.py
+
+For a hosted provider, set OPENAI_API_KEY as well.
 """
 
 import os
@@ -15,7 +17,9 @@ from typing import Any
 
 from appinfra.config import Config
 from appinfra.log import Logger, create_root_lg
-from llm_gent import Agent, AgentFactory, LLMTrait
+from llm_gent import Platform, PlatformFactory
+from llm_gent.agents.default import ChatAgent
+from llm_gent.agents.default import Factory as PromptAgentFactory
 from llm_kelt import ClientContext, ClientFactory
 from llm_kelt.memory.kg import KGStore
 
@@ -23,22 +27,13 @@ from llm_kelt.memory.kg import KGStore
 SCOPE = "example:team"
 
 
-def open_graph(lg: Logger) -> KGStore:
-    """llm-kelt's knowledge graph, in the database from llm-kelt's config."""
-    config = Config.from_spec("llm-works", "llm-kelt")
-    kelt = ClientFactory(lg).create_from_config(
-        context=ClientContext(context_key="knowledge-graph-example"), config=config
-    )
-    return kelt.kg
-
-
 def fill_graph(kg: KGStore) -> None:
     """Three people, a project, and how they relate. Starts from an empty scope each run."""
     kg.entities.delete_in_scope(SCOPE)
-    alice, _ = kg.entities.find_or_create(SCOPE, "Alice", "person")
-    bob, _ = kg.entities.find_or_create(SCOPE, "Bob", "person")
-    carol, _ = kg.entities.find_or_create(SCOPE, "Carol", "person")
-    atlas, _ = kg.entities.find_or_create(SCOPE, "Project Atlas", "project")
+    alice = kg.entities.create(SCOPE, "Alice", "person").id
+    bob = kg.entities.create(SCOPE, "Bob", "person").id
+    carol = kg.entities.create(SCOPE, "Carol", "person").id
+    atlas = kg.entities.create(SCOPE, "Project Atlas", "project").id
     kg.relationships.add(alice, atlas, "leads", scope_key=SCOPE)
     kg.relationships.add(bob, alice, "reports_to", scope_key=SCOPE)
     kg.relationships.add(carol, alice, "reports_to", scope_key=SCOPE)
@@ -62,6 +57,19 @@ def graph_facts(kg: KGStore) -> list[str]:
     ]
 
 
+def load_facts(lg: Logger) -> list[str]:
+    """Fill llm-kelt's knowledge graph, in the database from its config, and read it back."""
+    kelt = ClientFactory(lg).create_from_config(
+        context=ClientContext(context_key="knowledge-graph-example"),
+        config=Config.from_spec("llm-works", "llm-kelt"),
+    )
+    try:
+        fill_graph(kelt.kg)
+        return graph_facts(kelt.kg)
+    finally:
+        kelt.database.dispose()
+
+
 def llm_config() -> dict[str, Any]:
     """One model backend: an OpenAI-compatible endpoint, from the environment."""
     return {
@@ -71,39 +79,42 @@ def llm_config() -> dict[str, Any]:
                 "type": "openai_compatible",
                 "base_url": os.getenv("LLM_BASE_URL", "http://localhost:8000/v1"),
                 "model": os.getenv("LLM_MODEL", "default"),
+                "api_key": os.getenv("OPENAI_API_KEY"),
             }
         },
     }
 
 
-def build_agent(lg: Logger) -> Agent:
-    return AgentFactory(lg).from_config(
+def build_agent(platform: Platform) -> ChatAgent:
+    """An agent that answers questions from the facts in them."""
+    agent = PromptAgentFactory(platform).from_config(
         {
             "identity": {"name": "team-agent"},
-            "llm": llm_config(),
             "directive": "Answer only from the facts you are given. Be brief.",
-            "traits": {"required": ["llm", "directive"]},
+            "tools": {"complete_task": {}},
+            "chat": {},
         }
     )
+    assert isinstance(agent, ChatAgent)  # what the chat section makes it
+    return agent
 
 
-def ask(agent: Agent, facts: list[str], question: str) -> str:
-    """The question, with the graph's facts in the same message."""
-    prompt = "Facts:\n" + "\n".join(f"- {fact}" for fact in facts) + f"\n\nQuestion: {question}"
-    result = agent.require_trait(LLMTrait).complete([{"role": "user", "content": prompt}])
-    return result.content
+def ask(agent: ChatAgent, facts: list[str], question: str) -> str:
+    """The answer to the question, asked with the graph's facts in the same message."""
+    listed = "\n".join(f"- {fact}" for fact in facts)
+    return agent.ask(f"Facts:\n{listed}\n\nQuestion: {question}").content
 
 
 def main() -> None:
     lg = create_root_lg(level="warning")
-    kg = open_graph(lg)
-    fill_graph(kg)
-    agent = build_agent(lg)
-    agent.start()
-    try:
-        print(ask(agent, graph_facts(kg), "Who works on Project Atlas, and who is their manager?"))
-    finally:
-        agent.stop()
+    facts = load_facts(lg)
+    with PlatformFactory(lg).from_config({"llm": llm_config()}) as platform:
+        agent = build_agent(platform)
+        agent.start()
+        try:
+            print(ask(agent, facts, "Who works on Project Atlas, and who is their manager?"))
+        finally:
+            agent.stop()
 
 
 if __name__ == "__main__":

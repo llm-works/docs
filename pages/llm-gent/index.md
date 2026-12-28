@@ -5,8 +5,8 @@ hide:
 
 # llm-gent
 
-Composable agent framework: agents are built from traits that provide capabilities such as LLM
-access, storage and learning, and run standalone or as services through the HTTP runtime.
+Composable agent framework: agents are built from traits that provide capabilities such as memory,
+tools and learning, and run standalone or as services through the HTTP runtime.
 { .lw-lead }
 
 <div class="grid cards" markdown>

@@ -1,29 +1,68 @@
 # SPDX-License-Identifier: MIT
 # SPDX-FileCopyrightText: Copyright 2026 The llm-works-docs Authors
 
-"""The site's example code (examples/) runs against the released packages.
+"""The site's example code (examples/) runs against the packages of the `examples` extra.
 
-Each example is a script with a main() that prints the model's answer. The model is a stub:
-llm-infer's router returns a canned reply, so no endpoint or API key is needed. Examples that
-store data need PostgreSQL with pgvector, at the URL in DOCS_EXAMPLES_PG_URL (CI runs one as a
-service); without it they are skipped.
+Each example is a script with a main() that prints the model's answer. The model is a stub: an
+endpoint on localhost, reached through the environment variables the pages tell readers to set.
+Examples that store data need PostgreSQL with pgvector, at the URL in DOCS_EXAMPLES_PG_URL (CI
+runs one as a service); without it they are skipped.
 """
 
 import importlib.util
+import json
 import os
+import threading
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
-from llm_infer.client import ChatResponse
-from llm_infer.client.router import LLMRouter
 
 ROOT = Path(__file__).parents[2] / "examples"
 EXAMPLES = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py"))
 # Examples that use llm-kelt, which keeps its data in PostgreSQL
 NEEDS_POSTGRES = {"how-to/knowledge_graph_agent.py"}
+KEY = "stub-key"
 REPLY = "Hello from the stub model"
+# An agent answers by calling its complete_task tool
+CALL = {"name": "complete_task", "arguments": json.dumps({"status": "done", "conclusion": REPLY})}
+MESSAGE = {"role": "assistant", "tool_calls": [{"id": "1", "type": "function", "function": CALL}]}
+COMPLETION = {"choices": [{"index": 0, "message": MESSAGE, "finish_reason": "tool_calls"}]}
+
+
+class _StubModel(BaseHTTPRequestHandler):
+    """An OpenAI-compatible endpoint that gives every question the same answer."""
+
+    def do_POST(self) -> None:
+        """Answer a request that carries the key; refuse any other, as a hosted provider does."""
+        self.rfile.read(int(self.headers["Content-Length"]))
+        allowed = self.headers["Authorization"] == f"Bearer {KEY}"
+        body = json.dumps(COMPLETION if allowed else {"error": {"message": "no API key"}}).encode()
+        self.send_response(200 if allowed else 401)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        """No request log on stderr."""
+
+
+@pytest.fixture
+def stub_model(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The stub on a free local port, set in the environment as the pages describe."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _StubModel)
+    # The poll interval is how long shutdown() waits
+    thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+    thread.start()
+    monkeypatch.setenv("LLM_BASE_URL", f"http://127.0.0.1:{server.server_address[1]}/v1")
+    monkeypatch.setenv("LLM_MODEL", "stub")
+    monkeypatch.setenv("OPENAI_API_KEY", KEY)
+    yield
+    server.shutdown()
+    server.server_close()
 
 
 def _load(path: Path) -> ModuleType:
@@ -34,10 +73,7 @@ def _load(path: Path) -> ModuleType:
     return module
 
 
-def _stub_chat(self: LLMRouter, messages: list[dict[str, Any]], **kwargs: Any) -> ChatResponse:
-    return ChatResponse(content=REPLY)
-
-
+@pytest.mark.usefixtures("stub_model")
 @pytest.mark.parametrize("example", EXAMPLES)
 def test_example_runs_with_a_stub_model(
     example: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
@@ -49,6 +85,5 @@ def test_example_runs_with_a_stub_model(
             pytest.skip("needs PostgreSQL with pgvector: set DOCS_EXAMPLES_PG_URL")
         # llm-kelt reads its database URL from config; an INFRA_ variable overrides it
         monkeypatch.setenv("INFRA_DBS_MAIN_URL", url)
-    monkeypatch.setattr(LLMRouter, "chat", _stub_chat)
     _load(ROOT / example).main()
     assert REPLY in capsys.readouterr().out

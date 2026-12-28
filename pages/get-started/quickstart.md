@@ -1,13 +1,14 @@
 # Hello World! agent
 
 Build an agent with llm-gent, give it a model through llm-infer, and ask it a question. About
-five minutes, and about thirty lines of Python.
+five minutes, and about fifty lines of Python.
 
 ## What you need
 
 - Python 3.11 or newer.
 - A model behind an OpenAI-compatible API: a local server (such as `llm-infer serve`, vLLM or
-  Ollama) or a hosted provider with an API key.
+  Ollama) or a hosted provider with an API key. The model needs to support tool calls: the agent
+  gives its answer through one.
 
 ## Install
 
@@ -25,11 +26,15 @@ Save this as `hello_world.py`:
 --8<-- "get-started/hello_world.py"
 ```
 
-- `build_agent` creates the agent from a plain config dict. `traits.required` picks its
-  capabilities: `llm` gives it a model, `directive` gives it a system prompt.
 - `llm_config` describes one model backend. llm-infer talks to it; the same shape takes
   several backends, with routing and fallback between them.
-- `ask` sends one user message. The directive is added as the system message on its own.
+- `PlatformFactory` builds the platform: what all agents of a program share, here the connection
+  to the model. The end of the `with` block closes it.
+- `build_agent` creates the agent on that platform from a plain config dict. `directive` is its
+  system prompt, `chat` makes it answer questions, and `complete_task` is the tool it calls to
+  give its answer.
+- `agent.ask` sends one question and returns the answer. To continue the conversation, pass the
+  answer's `session` to the next `ask`.
 
 ## Run it
 

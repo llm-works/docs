@@ -10,7 +10,7 @@ From the agent at the top down to the foundation:
 
 | Package | What it is for |
 |---|---|
-| [llm-gent](../llm-gent/index.md) | Agents built from traits (model access, memory, tools, directives), run standalone or behind an HTTP runtime. |
+| [llm-gent](../llm-gent/index.md) | Agents built from traits (directives, memory, tools), run standalone or behind an HTTP runtime. |
 | [llm-kelt](../llm-kelt/index.md) | Knowledge and learning in PostgreSQL: facts, feedback, a knowledge graph, retrieval for prompts, and fine-tuning data from them. |
 | [llm-saia](../llm-saia/index.md) | Typed LLM calls: verbs such as verify, critique and extract, each returning a typed result instead of free text. |
 | [llm-infer](../llm-infer/index.md) | One client for OpenAI, Anthropic, Google and OpenAI-compatible servers, with routing, fallback and retries; plus `llm-infer serve` for local models. |
