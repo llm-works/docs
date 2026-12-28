@@ -41,7 +41,9 @@ brand:
 # Packages by name. Each is fetched at its git `ref`: a branch, a release tag, or
 # <branch>@<commit> (pushed). All are on develop while the site is not published, so it follows the
 # packages as they change; the published site takes release tags, and deploy.yml refuses to publish
-# anything else. To try another ref in one checkout, set it in a gitignored Makefile.local:
+# anything else. Change a ref together with the examples extra in pyproject.toml, which installs the
+# packages at the same refs. To try another ref in one checkout, set it in a gitignored
+# Makefile.local:
 # `serve: export INFRA_PACKAGES_<NAME>_REF := develop@9843ff` (NAME upper-cased, - as _).
 # `docs_root` is its docs directory in the repo (default: docs). The package's docs are the source
 # and are published as they are; the arrangement is the site's. `docs` is the package's tree in

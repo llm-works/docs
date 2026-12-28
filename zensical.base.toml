@@ -38,7 +38,7 @@ nav = [
     { "Connect a model" = "how-to/connect-a-model.md" },
     { "Make typed LLM calls" = "how-to/typed-llm-calls.md" },
     { "Build an agent" = "how-to/build-an-agent.md" },
-    { "Add knowledge and memory" = "how-to/knowledge-and-memory.md" },
+    { "Use a knowledge graph" = "how-to/knowledge-and-memory.md" },
     { "Configure and log an app" = "how-to/configure-and-log.md" },
   ] },
   { "Concepts" = [

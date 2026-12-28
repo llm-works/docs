@@ -29,9 +29,9 @@ Recipes for one task each, using the packages together.
 
 -   :lucide-brain:{ .lw-card-icon }
 
-    **[Add knowledge and memory](knowledge-and-memory.md)**
+    **[Answer from a knowledge graph](knowledge-and-memory.md)**
 
-    Give an agent facts, feedback and retrieval.
+    Store facts in PostgreSQL and give them to an agent.
 
 -   :lucide-wrench:{ .lw-card-icon }
 

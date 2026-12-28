@@ -47,7 +47,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          # appinfra is not on PyPI; a release tag here, never a branch
+          # A release tag here, never a branch
           python -m pip install "appinfra[validation] @ git+https://github.com/llm-works/appinfra.git@v0.15.0"
           # editable: the build reads etc/docsite.yaml relative to the docsite sources
           python -m pip install -e .

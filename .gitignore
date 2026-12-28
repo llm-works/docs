@@ -27,7 +27,7 @@ dist/
 venv/
 *.log
 
-# Local workspace for running the guides' code: a venv with the released packages, config, and
+# Local workspace for running the guides' code: a venv with the packages, config, and
 # its own Postgres server
 .workspace/
 

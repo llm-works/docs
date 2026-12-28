@@ -13,12 +13,14 @@ import importlib.util
 import json
 import os
 import threading
+import tomllib
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import ModuleType
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).parents[2] / "examples"
 EXAMPLES = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py"))
@@ -87,3 +89,16 @@ def test_example_runs_with_a_stub_model(
         monkeypatch.setenv("INFRA_DBS_MAIN_URL", url)
     _load(ROOT / example).main()
     assert REPLY in capsys.readouterr().out
+
+
+def test_examples_run_against_the_documented_versions() -> None:
+    """The examples extra installs each package at the ref its docs come from."""
+    config = yaml.safe_load((ROOT.parent / "etc/docsite.yaml").read_text(encoding="utf-8"))
+    project = tomllib.loads((ROOT.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    # appinfra is not in the extra: it is installed first, on its own (`make workspace`)
+    documented = {
+        f"{name} @ git+{package['repo']}@{package['ref']}"
+        for name, package in config["packages"].items()
+        if name != "appinfra"
+    }
+    assert set(project["optional-dependencies"]["examples"]) == documented

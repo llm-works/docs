@@ -114,10 +114,15 @@
     // With a modifier key the link opens in another tab or window.
     var link = e.target.closest("a[href]");
     if (!link || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    // The page in the address brings no new tree, or its tree is on the way and has its hold
+    if (inside && link.href.split("#")[0] === location.href.split("#")[0]) return;
     hold = inside
       ? { href: link.href, offset: offset(link), height: pane.style.height, link: link }
       : null;
   }, true);
+
+  // Back or forward: another page comes than the one clicked.
+  window.addEventListener("popstate", function () { hold = null; });
 
   // A section opens or closes. Closing: a window's height of room, enough for any position, before
   // anything measures the shorter tree (hence the capture phase); what the position needs once the

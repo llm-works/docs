@@ -51,7 +51,8 @@ e2e = [
 ]
 # The packages the site's own example code (examples/) runs against; its test installs these. Keep
 # them at the refs in etc/docsite.yaml: the pages show the examples next to those versions' docs.
-# appinfra comes from the dev extra, at the version llm-infer requires or later.
+# They need appinfra from develop too, installed before this extra (`make workspace` does): pip
+# cannot combine a direct reference to it here with the version ranges above.
 examples = [
     "llm-gent @ git+https://github.com/llm-works/llm-gent.git@develop",
     "llm-kelt @ git+https://github.com/llm-works/llm-kelt.git@develop",

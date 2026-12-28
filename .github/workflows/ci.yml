@@ -36,7 +36,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install zizmor==1.31.1 actionlint-py==1.7.12.25
-          # TODO: remove after appinfra is released to PyPI
+          # From develop: the SPDX check of appinfra 0.15.0 accepts only Apache-2.0 headers, not MIT.
           # check: ruff, mypy and pylint, which the duplicated-code check runs
           python -m pip install "appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
           # the project's own dependencies (pydantic), so mypy sees real types
@@ -101,7 +101,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          # TODO: remove after appinfra is released to PyPI
+          # From develop, as the packages in the examples extra need it
           python -m pip install "appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
           python -m pip install -e ".[dev,examples]"
 
@@ -131,7 +131,7 @@ jobs:
       - name: Install dependencies and the browser
         run: |
           python -m pip install --upgrade pip
-          # TODO: remove after appinfra is released to PyPI
+          # From develop, the same appinfra as in the other jobs
           python -m pip install "appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
           python -m pip install -e ".[dev,e2e]"
           python -m playwright install --with-deps chromium
@@ -201,7 +201,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          # TODO: remove after appinfra is released to PyPI
+          # From develop, as the packages in the examples extra need it
           python -m pip install "appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
           python -m pip install -e ".[dev,examples]"
 

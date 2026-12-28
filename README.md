@@ -13,10 +13,13 @@ release tag during the build. Fixes to a package's docs go to that package's rep
 ## Development
 
 ```bash
-python -m pip install -e ".[dev]"
+make workspace      # set up .workspace/venv, or update it; needs Python 3.12 or newer
+make serve          # the site with live reload, on localhost:8000
 make check          # format, lint, type check, tests
 make help           # every target
 ```
+
+Every target runs in `.workspace/venv` once it is there, so nothing needs to be activated.
 
 ## Branches and releases
 

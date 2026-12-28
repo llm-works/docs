@@ -4,8 +4,8 @@
 """The built site in a browser: pages load without script errors, with header, tree and search,
 and the tree stays in place under the reader's clicks.
 
-Runs against site/ from `make build`; skipped without it or without Playwright installed
-(`python -m playwright install chromium` gets the browser).
+Runs against site/ from `make build`; skipped without it or without Playwright, which the e2e extra
+installs (`python -m playwright install chromium` gets the browser).
 """
 
 import re
@@ -58,16 +58,27 @@ def test_page_loads_with_header_tree_and_search(page: Page, site_url: str, path:
     assert errors == []
 
 
+def _open(page: Page, site_url: str, path: str) -> None:
+    """Open a page of the site, ready for its links to open pages in place (instant navigation)."""
+    # The theme does that only for addresses the sitemap lists
+    sitemap = (SITE / "sitemap.xml").read_text(encoding="utf-8")
+    sitemap = re.sub(r"<loc>https?://[^/]+", f"<loc>{site_url}", sitemap)
+    page.route("**/sitemap.xml", lambda route: route.fulfill(body=sitemap))
+    with page.expect_response("**/sitemap.xml"):
+        page.goto(f"{site_url}/{path}")
+
+
 def _row_y(section: Locator) -> float:
     """Where a tree section's row is on screen, once the tree is sized and nothing in it moves."""
     section.page.wait_for_function(f"document.querySelector('{TREE}').style.height")
+    section.page.wait_for_function(
+        """(tree) => document.querySelector(tree).getAnimations({ subtree: true })
+            .every((animation) => animation.playState !== "running")""",
+        arg=TREE,
+    )
+    # tree-scroll.js settles the position once the animation is over
     section.evaluate(
-        """async (item, tree) => {
-            const running = item.closest(tree).getAnimations({ subtree: true });
-            await Promise.allSettled(running.map((animation) => animation.finished));
-            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        }""",
-        TREE,
+        "() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))"
     )
     box = section.locator(ROW).bounding_box()
     assert box is not None
@@ -76,14 +87,9 @@ def _row_y(section: Locator) -> float:
 
 def test_tree_stays_in_place_and_only_the_arrow_closes_a_section(page: Page, site_url: str) -> None:
     """A clicked row does not move on screen, and a click on a section's title leaves it open."""
-    # The theme opens a page in place (instant navigation) only if the sitemap lists its address
-    sitemap = (SITE / "sitemap.xml").read_text(encoding="utf-8")
-    sitemap = re.sub(r"<loc>https?://[^/]+", f"<loc>{site_url}", sitemap)
-    page.route("**/sitemap.xml", lambda route: route.fulfill(body=sitemap))
     # The sections around the current page, outermost first: Packages, appinfra, API reference
     sections = page.locator(f"{TREE} li.md-nav__item--nested:has(a.md-nav__link--active)")
-    with page.expect_response("**/sitemap.xml"):
-        page.goto(f"{site_url}/appinfra/reference/cas/")
+    _open(page, site_url, "appinfra/reference/cas/")
 
     # The arrow closes the section, near the end of the tree: the tree gets shorter below the row
     y = _row_y(sections.last)
@@ -103,6 +109,18 @@ def test_tree_stays_in_place_and_only_the_arrow_closes_a_section(page: Page, sit
     # The title of the page already open
     sections.last.locator(f"{ROW} > a").click()
     expect(sections.last.locator(TOGGLE)).to_be_checked()
+
+
+def test_back_shows_the_current_page_in_the_tree(page: Page, site_url: str) -> None:
+    """Back brings the page's row into view, also after a click on the row of the page left."""
+    current = page.locator(f"{TREE} a.md-nav__link--active")
+    _open(page, site_url, "appinfra/api/errors/")
+    page.locator(".md-path").get_by_role("link", name="Packages").click()
+    expect(current).to_have_text("Packages")
+    current.click()
+    page.go_back()
+    expect(current).to_have_text("Exceptions")
+    expect(current).to_be_in_viewport()
 
 
 def test_reset_in_the_address_shows_the_tree_as_on_a_first_visit(page: Page, site_url: str) -> None:

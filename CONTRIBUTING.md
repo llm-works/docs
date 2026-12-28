@@ -9,8 +9,7 @@ the change when its pinned release tag is bumped here.
 ```bash
 git clone https://github.com/llm-works/docs.git
 cd docs
-
-python -m pip install -e ".[dev]"
+make workspace
 ```
 
 ## Running Checks
@@ -19,6 +18,10 @@ python -m pip install -e ".[dev]"
 make test           # unit tests
 make check          # format, lint, type check, tests
 ```
+
+Two groups of tests are skipped without what they need; CI runs both. The browser tests need the
+built site (`make build`), and the example that uses llm-kelt needs PostgreSQL with pgvector, at the
+URL in `DOCS_EXAMPLES_PG_URL`.
 
 ## Sign-off (DCO)
 

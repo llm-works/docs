@@ -1,6 +1,6 @@
-// The page read before this one is marked in the tree (.lw-tree-prev, a lighter blue than the
-// current page), so after a quick look elsewhere the way back is in sight. Going back marks the
-// page just left: two pages can be compared by going back and forth.
+// The page read before this one is marked in the tree (.lw-tree-prev: the current page's blue,
+// without its edge), so after a quick look elsewhere the way back is in sight. Going back marks
+// the page just left: two pages can be compared by going back and forth.
 //
 // Pages are told apart by path; an anchor within the page is the same page, and a reload keeps
 // the mark. Kept for the tab. Marked in a mutation callback, before the new tree is painted.
