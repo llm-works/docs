@@ -6,7 +6,7 @@
 Each example is a script with a main() that prints the model's answer. The model is a stub:
 llm-infer's router returns a canned reply, so no endpoint or API key is needed. Examples that
 store data need PostgreSQL with pgvector, at the URL in DOCS_EXAMPLES_PG_URL (CI runs one as a
-service; locally, the workspace's own server); without it they are skipped.
+service); without it they are skipped.
 """
 
 import importlib.util
