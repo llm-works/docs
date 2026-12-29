@@ -141,6 +141,9 @@ pymdownx.superfences = {}
 # Pages show runnable code from examples/ verbatim (--8<-- "get-started/hello_world.py"); the
 # same files run in CI (tests/integration/test_examples.py), so a page and its code cannot drift
 pymdownx.snippets = { base_path = ["examples"], check_paths = true }
+# Package versions in pages: {{ versions["llm-gent"].link }}, from docsite/versions.py. Only on pages
+# with `render_macros: true` in their front matter: package docs may show {{ }} as code.
+zensical.extensions.macros = { render_by_default = false, module_name = "", on_undefined = "strict", on_error_fail = true }
 # Icons in pages, e.g. :lucide-rocket: on cards
 pymdownx.emoji = { emoji_index = "zensical.extensions.emoji.twemoji", emoji_generator = "zensical.extensions.emoji.to_svg" }
 

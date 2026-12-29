@@ -49,6 +49,16 @@
 {% endblock %}
 
 {% block content %}
+  {#- A package's pages: its version (docsite/versions.py) beside the title, with the package's name
+      except on its landing page, whose title is the name -#}
+  {% set package = page.url | split("/") | first %}
+  {% set version = (config.extra.versions | default({}))[package] %}
+  {% if version %}
+    <div class="lw-page-version">
+      {% if page.url != package ~ "/" %}{{ package }}{% endif %}
+      {{ version.link | safe }}
+    </div>
+  {% endif %}
   {{ super() }}
   {% include "partials/pager.html" %}
 {% endblock %}

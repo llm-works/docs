@@ -35,7 +35,7 @@ models behind one OpenAI-compatible endpoint.
 
     **[API reference](reference/index.md)**
 
-    Every public module, class and function, generated from the source at the release tag.
+    Every public module, class and function, generated from the source.
 
 </div>
 

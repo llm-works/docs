@@ -66,15 +66,13 @@ include $(APPINFRA_SCRIPTS)/make/Makefile.clean
 
 endif
 
-# appinfra first, on its own: the examples extra's packages need it from develop, and pip cannot
-# combine a direct reference to it with the version range in pyproject.toml. `setup` then installs
-# the project's dependencies and every extra. Projects share Playwright's browser cache; without
+# appinfra first, at the version in pyproject.toml: it brings `setup`, which then installs the
+# project's dependencies and every extra. Projects share Playwright's browser cache; without
 # SKIP_BROWSER_GC, its install deletes the browsers of those it does not know.
 .PHONY: workspace
 workspace: ## Create or update .workspace/venv, the environment every target runs in
 	test -x $(WORKSPACE)/bin/python || python3 -m venv $(WORKSPACE)
-	$(WORKSPACE)/bin/python -m pip install \
-		"appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
+	$(WORKSPACE)/bin/python -m pip install "$$(grep -o 'appinfra.* @ git+[^"]*' pyproject.toml)"
 	$(MAKE) --no-print-directory setup PYTHON=$(WORKSPACE)/bin/python
 	PLAYWRIGHT_SKIP_BROWSER_GC=1 $(WORKSPACE)/bin/python -m playwright install chromium
 
@@ -83,7 +81,8 @@ workspace: ## Create or update .workspace/venv, the environment every target run
 # etc/docsite.yaml, overridable per key with INFRA_<SECTION>_<KEY> environment variables (e.g.
 # INFRA_NAV_URL for a local main-site dev server). A Makefile.local exports them to the site
 # targets only (`build serve: export INFRA_NAV_URL := ...`): appinfra's own tools read INFRA_*
-# as well and reject paths their config does not declare.
+# as well and reject paths their config does not declare. The packages' versions are not in that
+# config but in pyproject.toml, without an override.
 
 # The dev server's address (Zensical's default); set SITE_ADDR := host:port in Makefile.local.
 SITE_ADDR ?= localhost:8000

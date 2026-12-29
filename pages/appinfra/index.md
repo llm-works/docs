@@ -43,7 +43,7 @@ builder APIs throughout. The other LLM Works packages build on it.
 
     **[API reference](reference/index.md)**{ #api-reference }
 
-    Every public module, class and function, generated from the source at the release tag.
+    Every public module, class and function, generated from the source.
 
 </div>
 

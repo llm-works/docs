@@ -21,7 +21,7 @@ tools and learning, and run standalone or as services through the HTTP runtime.
 
     **[API reference](reference/index.md)**
 
-    Every public module, class and function, generated from the source at the release tag.
+    Every public module, class and function, generated from the source.
 
 </div>
 

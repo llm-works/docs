@@ -21,8 +21,9 @@ reviews:
       instructions: |
         Outside .github/workflows/ (see the next entry): build tooling for a static docs site. It runs on a developer machine or in this
         repo's CI, never as a service, and has no consumers outside this repo. Its inputs are
-        trusted (see SECURITY.md): etc/docsite.yaml, INFRA_* environment overrides, and the
-        llm-works package repositories it fetches. Do not flag missing validation of those
+        trusted (see SECURITY.md): etc/docsite.yaml, INFRA_* environment overrides,
+        pyproject.toml, which sets the packages' versions, and the llm-works package
+        repositories it fetches. Do not flag missing validation of those
         inputs (paths, names, refs, symlinks, renames), and do not ask for backward
         compatibility of the config or CLI. Report bugs that break the build or the published
         site for the content it actually publishes; skip Markdown edge cases that do not occur

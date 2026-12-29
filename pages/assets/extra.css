@@ -151,12 +151,14 @@ html { font-size: 20px; }
 
 /* The main site's card on the base background (.product-card): raised surface and edge, 8px
    radius, card padding, 14px between blocks, mono title, muted description; on hover an accent
-   edge and outline. Docs pages have no raised sections, so cards never step up to --bg-subtle. */
+   edge and outline. Docs pages have no raised sections, so cards never step up to --bg-subtle.
+   The icon and the title share the first line, the description has the next to itself. */
 .md-typeset .grid.cards > ul > li {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  flex-flow: row wrap;
+  align-content: flex-start;
+  gap: 14px 10px;
   padding: var(--card-pad) calc(var(--card-pad) + 4px);
   background-color: var(--bg-raised);
   border: 1px solid var(--edge-raised);
@@ -171,10 +173,11 @@ html { font-size: 20px; }
   outline-offset: -2px;
   box-shadow: none;
 }
-.md-typeset .grid.cards > ul > li > p { margin: 0; }
-.md-typeset .grid.cards .lw-card-icon {
+.md-typeset .grid.cards > ul > li > p { flex: 1; margin: 0; }
+.md-typeset .grid.cards > ul > li > .lw-card-icon {
   width: 20px;
   height: 20px;
+  margin-top: 7px; /* level with the title's first line, also when the title wraps */
   color: var(--lw-blue);
 }
 .md-typeset .grid.cards strong a {
@@ -195,10 +198,50 @@ html { font-size: 20px; }
 }
 .md-typeset .grid.cards strong a:focus-visible { outline: none; }
 .md-typeset .grid.cards > ul > li > p:last-child {
+  flex-basis: 100%;
   font-size: 14px;
   line-height: 1.65;
   color: var(--text-muted);
 }
+
+/* --- Package versions (docsite/versions.py) --- */
+/* The main site's version on its platform page (.pkg-version): mono, bold, in the green of code
+   comments */
+.md-typeset .lw-version {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--green);
+}
+.md-typeset a.lw-version:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* On a card: at the right of the title's line, above the title's link, which covers the card */
+.md-typeset .grid.cards p:has(> .lw-version) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+.md-typeset .grid.cards a.lw-version {
+  position: relative;
+  z-index: 1;
+}
+/* On a package's pages (overrides/main.html): at the right of the page title, which wraps
+   around it */
+.md-typeset .lw-page-version {
+  float: right;
+  margin: 14px 0 0 24px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+/* The hidden ¶ after the title takes no room, or it wraps to an empty line on a phone */
+.md-typeset .lw-page-version ~ h1 .headerlink { position: absolute; }
 
 /* --- The diagrams on the Architecture page --- */
 /* Boxes look like cards: .lw-pkg is a package, .lw-other (dashed) is not one of them. */
@@ -470,6 +513,18 @@ html { font-size: 20px; }
   line-height: 1.6;
 }
 
+/* The copy button is as high as a line of code. It sits on the block's first line (below the
+   block's padding and border, less the button's own padding), so in a one-line block it is
+   centered, and as far from the right edge as from the top: 1px less, which the icon's drawing
+   has on its right. That space is padding, so a long line does not show through beside the icon.
+   The icon is in the middle of its button, not at the top. */
+.md-typeset pre > .md-code__nav {
+  top: calc(0.82em + 1px - 0.2rem);
+  right: 1px;
+  padding-right: calc(0.82em - 1px);
+}
+.md-code__button::after { height: 100%; }
+
 /* A one-line code block: the copy button inside it on the right, as on the signature blocks */
 .md-typeset .doc-import > code {
   display: inline-block;
@@ -478,7 +533,7 @@ html { font-size: 20px; }
 
 .md-typeset .doc-import .md-code__nav {
   top: 50%;
-  right: 0.25em;
+  right: 0.15em;
   transform: translateY(-50%);
 }
 

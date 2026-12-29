@@ -14,14 +14,12 @@ import os
 import runpy
 import sys
 import threading
-import tomllib
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).parents[2] / "examples"
 # Has a test of its own: it takes the model from its config file, and a command
@@ -113,16 +111,3 @@ def test_app_takes_its_model_from_the_environment(
         runpy.run_path(str(ROOT / APP), run_name="__main__")
     assert exited.value.code == 0
     assert REPLY in capsys.readouterr().out
-
-
-def test_examples_run_against_the_documented_versions() -> None:
-    """The examples extra installs each package at the ref its docs come from."""
-    config = yaml.safe_load((ROOT.parent / "etc/docsite.yaml").read_text(encoding="utf-8"))
-    project = tomllib.loads((ROOT.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    # appinfra is not in the extra: it is installed first, on its own (`make workspace`)
-    documented = {
-        f"{name} @ git+{package['repo']}@{package['ref']}"
-        for name, package in config["packages"].items()
-        if name != "appinfra"
-    }
-    assert set(project["optional-dependencies"]["examples"]) == documented

@@ -119,7 +119,7 @@ def _index_page(pkg: Package, root: str, modules: list[str], parents: set[str]) 
     links = _links(root, modules, parents)
     return (
         f"# {NAV_TITLE}\n\n"
-        f"Generated from the docstrings and type hints of {pkg.name} {pkg.ref}. Each page covers "
-        "one package: its subpackages, the names it re-exports from other packages, and its own "
-        "API in full.\n\n" + (f"Packages: {links}\n\n" if links else "") + f"::: {root}\n"
+        f"Generated from the docstrings and type hints of {pkg.name}. Each page covers one "
+        "package: its subpackages, the names it re-exports from other packages, and its own API "
+        "in full.\n\n" + (f"Packages: {links}\n\n" if links else "") + f"::: {root}\n"
     )

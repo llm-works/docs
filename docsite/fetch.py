@@ -50,24 +50,20 @@ class PackageFetcher:
 
 
 def _clone(pkg: Package, dest: Path) -> str:
-    """Clone `pkg` at its ref into `dest`; return the commit.
+    """Check `pkg` out at its ref into `dest`, without the history; return the commit."""
+    # Not `git clone --branch`: that takes a tag or a branch, but not a commit
+    _git("init", "--quiet", str(dest))
+    _git("-C", str(dest), "fetch", "--quiet", "--depth", "1", "--", pkg.repo, pkg.ref)
+    _git("-C", str(dest), "-c", "advice.detachedHead=false", "checkout", "--quiet", "FETCH_HEAD")
+    return checked_out(dest)[0]
 
-    A tag or a branch is a shallow clone of its tip. <branch>@<commit> clones the branch's
-    history, which an abbreviated commit needs to resolve, and checks the commit out; a commit
-    that is not on the branch is not in the clone, and fails.
-    """
-    branch, _, commit = pkg.ref.partition("@")
-    depth = [] if commit else ["--depth", "1"]
-    _git(
-        "-c", "advice.detachedHead=false", "clone", "--quiet", "--single-branch", *depth,
-        "--branch", branch, "--", pkg.repo, str(dest),
-    )  # fmt: skip
-    if commit:
-        _git(
-            "-C", str(dest), "-c", "advice.detachedHead=false",
-            "checkout", "--quiet", commit, "--",
-        )  # fmt: skip
-    return _git("-C", str(dest), "rev-parse", "HEAD")
+
+def checked_out(checkout: Path) -> tuple[str, str]:
+    """The commit a checkout is at, and that commit's date as YYYY-MM-DD."""
+    # log.showSignature in the user's git config would print a signature check first
+    log = ("log", "-1", "--no-show-signature", "--format=%H %cs")
+    commit, date = _git("-C", str(checkout), *log).split()
+    return commit, date
 
 
 def _is_clean_checkout(path: Path, commit: str) -> bool:

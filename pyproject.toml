@@ -20,8 +20,14 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-    # validation: pydantic, for the build config models
-    "appinfra[validation]>=0.14.0",
+    # The packages this site documents are required from git, here and in the examples extra. These
+    # five lines are the only place that sets their versions: the docs are built from them, the
+    # pages show them, and the examples run against them. develop while working on the site;
+    # release tags (@v1.2.3) to publish it, which deploy.yml checks. Keep one package a line, spaced
+    # and quoted as below: docsite/config.py, the Makefile and deploy.yml look for that exact form.
+    # validation: pydantic, for the build config models. A release needs to be newer than 0.15.0,
+    # whose SPDX check rejects this repo's MIT headers
+    "appinfra[validation] @ git+https://github.com/llm-works/appinfra.git@develop",
     # writes the generated zensical.toml
     "tomli-w>=1.2",
     # the site generator; pinned, upgrades are checked against the built site
@@ -37,8 +43,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    # check: ruff, mypy, pytest, pytest-cov, pytest-xdist and the make check tooling
-    "appinfra[check]>=0.14.0",
+    # check: ruff, mypy, pytest, pytest-cov, pytest-xdist and the make check tooling. No version:
+    # it is the appinfra required above
+    "appinfra[check]",
 ]
 # The browser smoke test of the built site (tests/e2e); its browser is installed separately.
 # An extra of its own: pytest loads every installed plugin, so in an environment other projects
@@ -49,10 +56,8 @@ e2e = [
     # under pytest 9 (session fixture defined as an instance method)
     "pytest-base-url>=2.1",
 ]
-# The packages the site's own example code (examples/) runs against; its test installs these. Keep
-# them at the refs in etc/docsite.yaml: the pages show the examples next to those versions' docs.
-# They need appinfra from develop too, installed before this extra (`make workspace` does): pip
-# cannot combine a direct reference to it here with the version ranges above.
+# The other packages the site documents (see dependencies). Only the site's own example code
+# (examples/) needs them installed; the build reads their versions from these lines.
 examples = [
     "llm-gent @ git+https://github.com/llm-works/llm-gent.git@develop",
     "llm-kelt @ git+https://github.com/llm-works/llm-kelt.git@develop",
