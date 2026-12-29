@@ -74,8 +74,11 @@ def _is_clean_checkout(path: Path, commit: str) -> bool:
     """Whether `path` is a git checkout of `commit` with nothing changed in it."""
     if not (path / ".git").is_dir():
         return False
-    head = _git("-C", str(path), "rev-parse", "HEAD")
-    return head == commit and not _git("-C", str(path), "status", "--porcelain")
+    try:
+        head = _git("-C", str(path), "rev-parse", "HEAD")
+        return head == commit and not _git("-C", str(path), "status", "--porcelain")
+    except FetchError:  # damaged: git cannot read it
+        return False
 
 
 def _git(*args: str) -> str:

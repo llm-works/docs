@@ -14,6 +14,9 @@ as in [Connect a model](connect-a-model.md):
 --8<-- "how-to/etc/assistant.yaml"
 ```
 
+The key stays out of the file: it comes from `OPENAI_API_KEY`, if that is set, and `!secret` masks
+it in the logs.
+
 Save the app next to the `etc` folder, as `assistant.py`:
 
 ```python
@@ -39,13 +42,12 @@ An environment variable replaces a setting for one run, without an edit to the f
 INFRA_LLM_BACKENDS_LOCAL_MODEL=other-model python assistant.py ask "Say hello."
 ```
 
-This works only for settings the file lists. That is why `api_key` is in it, without a value: the
-key itself stays out of the file.
+This works only for settings the file lists.
 
-To switch to another file, name it:
+To switch to another file, give its path from the folder you are in:
 
 ```bash
-python assistant.py --config prod.yaml ask "Say hello."
+python assistant.py --config etc/prod.yaml ask "Say hello."
 ```
 
 ## Read the logs

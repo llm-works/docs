@@ -35,9 +35,9 @@ You can ask Alice, who leads the project, or Bob, who works on it.
 - `save_team` stores entities (Alice, Bob, Project Atlas) and the relationships between them.
 - `facts_about` finds an entity by its name and reads its relationships. That Bob reports to Alice
   is in the graph too, but it is not about the project, so the model never sees it.
-- `SCOPE` separates one graph from another in the same database.
-  [Knowledge graph](../llm-kelt/knowledge-graph.md) explains scopes, other names for an entity
-  (aliases) and links to stored facts.
+- `SCOPE` says where the records are stored. Lookups also search the broader scopes, here `example`
+  and `global`. [Knowledge graph](../llm-kelt/knowledge-graph.md) explains scopes, other names for
+  an entity (aliases) and links to stored facts.
 
 `appinfra pg down` stops the database.
 

@@ -14,7 +14,7 @@ from llm_infer.client import Factory
 from llm_kelt import ClientContext, ClientFactory
 from llm_kelt.memory.kg import KGStore
 
-SCOPE = "example:team"  # keeps these records apart from others in the database
+SCOPE = "example:team"  # where these records are stored
 QUESTION = "Who can I ask about Project Atlas?"
 
 
@@ -34,10 +34,12 @@ def facts_about(kg: KGStore, name: str) -> str:
     entity = kg.entities.resolve(SCOPE, name)
     if entity is None:
         raise LookupError(f"not in the graph: {name}")
-    names = {e.id: e.canonical_name for e in kg.entities.in_scope(SCOPE)}
+    relationships = kg.relationships.get_relationships(entity.id, SCOPE)
+    ids = {i for r in relationships for i in (r.from_entity_id, r.to_entity_id)}
+    names = {e.id: e.canonical_name for e in map(kg.entities.get, ids) if e}
     return "\n".join(
         f"{names[r.from_entity_id]} {r.relationship_type} {names[r.to_entity_id]}"
-        for r in kg.relationships.get_relationships(entity.id, SCOPE)
+        for r in relationships
     )
 
 

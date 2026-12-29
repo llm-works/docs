@@ -106,9 +106,8 @@ def test_example_runs_with_a_stub_model(
 def test_app_takes_its_model_from_the_environment(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """INFRA_ variables replace the settings in the app's config file."""
+    """An INFRA_ variable replaces the address in the config, which reads OPENAI_API_KEY itself."""
     monkeypatch.setenv("INFRA_LLM_BACKENDS_LOCAL_BASE_URL", os.environ["LLM_BASE_URL"])
-    monkeypatch.setenv("INFRA_LLM_BACKENDS_LOCAL_API_KEY", KEY)
     monkeypatch.setattr(sys, "argv", ["assistant.py", "ask", "Say hello."])
     with pytest.raises(SystemExit) as exited:
         runpy.run_path(str(ROOT / APP), run_name="__main__")

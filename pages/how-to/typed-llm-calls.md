@@ -32,13 +32,21 @@ False - The reply says the team is looking into it, but not when it will be fixe
 - `verify` checks a text against a rule, and says whether it passed and why.
 - The [other verbs](../llm-saia/INTRO.md#the-verbs) include `classify`, `choose` and `decompose`.
 
+Each returns a result; the answer is in its `.value`.
+
 ## Your own prompt
 
 When no verb fits, `complete_structured` takes any prompt and a type of yours, here `Draft`:
 
 ```python
+@dataclass
+class Draft:
+    subject: str
+    text: str
+
 prompt = f"Draft a reply to this message: {MESSAGE}"
-draft = await saia.complete_structured(prompt, Draft)
+result = await saia.complete_structured(prompt, Draft)
+print(result.value)
 ```
 
 To give such a prompt a name and reuse it, write a [custom verb](../llm-saia/custom-verbs.md).

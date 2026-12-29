@@ -53,6 +53,16 @@ def test_failed_fetch_keeps_the_checkout(lg: Logger, package_repo: Path, tmp_pat
     assert (dest / "docs" / "INTRO.md").is_file()
 
 
+def test_damaged_checkout_is_replaced(lg: Logger, package_repo: Path, tmp_path: Path) -> None:
+    """A checkout that git cannot read does not stop the build."""
+    fetcher = PackageFetcher(lg, tmp_path / "build")
+    dest = fetcher.fetch(_package(package_repo))
+    index = dest / ".git" / "index"
+    index.write_bytes(index.read_bytes()[:20])
+    fetcher.fetch(_package(package_repo))
+    git(dest, "diff", "--quiet", "HEAD")  # fails when git cannot read it, or a file differs
+
+
 def test_only_a_new_commit_replaces_the_checkout(
     lg: Logger, package_repo: Path, tmp_path: Path
 ) -> None:
