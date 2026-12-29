@@ -134,7 +134,9 @@ jobs:
           # From develop, the same appinfra as in the other jobs
           python -m pip install "appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
           python -m pip install -e ".[dev,e2e]"
-          python -m playwright install --with-deps chromium
+          # The tests run headless: the headless shell alone, without the full Chrome (209 MB). No
+          # --with-deps: the runner image has the libraries, and a slow apt mirror stalls the job
+          python -m playwright install --only-shell chromium
 
       - name: Build the site
         run: |
