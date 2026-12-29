@@ -513,6 +513,18 @@ html { font-size: 20px; }
   line-height: 1.6;
 }
 
+/* The copy button is as high as a line of code. It sits on the block's first line (below the
+   block's padding and border, less the button's own padding), so in a one-line block it is
+   centered, and as far from the right edge as from the top: 1px less, which the icon's drawing
+   has on its right. That space is padding, so a long line does not show through beside the icon.
+   The icon is in the middle of its button, not at the top. */
+.md-typeset pre > .md-code__nav {
+  top: calc(0.82em + 1px - 0.2rem);
+  right: 1px;
+  padding-right: calc(0.82em - 1px);
+}
+.md-code__button::after { height: 100%; }
+
 /* A one-line code block: the copy button inside it on the right, as on the signature blocks */
 .md-typeset .doc-import > code {
   display: inline-block;
@@ -521,7 +533,7 @@ html { font-size: 20px; }
 
 .md-typeset .doc-import .md-code__nav {
   top: 50%;
-  right: 0.25em;
+  right: 0.15em;
   transform: translateY(-50%);
 }
 
