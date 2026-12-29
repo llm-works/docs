@@ -490,6 +490,45 @@ html { scrollbar-gutter: auto; }
 }
 .md-sidebar { top: calc(var(--lw-nav-h) + var(--lw-docbar-h)); }
 
+/* --- Previous and next page, at the end of the content (overrides/partials/pager.html) --- */
+/* Always right above the footer: on a page shorter than the window, the content column fills it.
+   A sticky offset of a full window height pushes the links to the end of that column. */
+.md-main { display: flex; flex-direction: column; }
+.md-main__inner { flex-grow: 1; width: 100%; }
+.md-content { display: flex; flex-direction: column; }
+.md-content__inner { flex-grow: 1; }
+.lw-pager { position: sticky; top: 100vh; }
+
+/* The cards' surface, edge and hover; one half of the column each, also when there is only one */
+.lw-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--card-gap);
+  margin-top: 48px;
+}
+.md-typeset .lw-pager a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  text-decoration: none;
+  background-color: var(--bg-raised);
+  border: 1px solid var(--edge-raised);
+  border-radius: 8px;
+  transition: border-color 0.15s;
+}
+.md-typeset .lw-pager a:is(:hover, :focus-visible) {
+  border-color: var(--lw-blue);
+  outline: 2px solid var(--lw-blue);
+  outline-offset: -2px;
+}
+.lw-pager__label { font-size: 13px; color: var(--text-muted); }
+.lw-pager__next { grid-column: 2; text-align: right; }
+
 /* --- Footer: the main site's (styles.css footer), one row on the page background --- */
 /* The same height as the nav: its container's 56px with 8px padding, plus the 1px border */
 .lw-footer {

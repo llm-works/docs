@@ -43,7 +43,3 @@ appinfra pg up
 `appinfra pg down` stops it. Any other PostgreSQL 16+ where the `vector` extension can be
 installed works too; see the [llm-kelt quickstart](../llm-kelt/quickstart.md) for pointing
 llm-kelt at it.
-
-## Next
-
-[Hello World! agent](quickstart.md): a first agent, in about fifty lines.
