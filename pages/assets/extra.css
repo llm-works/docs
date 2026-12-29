@@ -151,12 +151,14 @@ html { font-size: 20px; }
 
 /* The main site's card on the base background (.product-card): raised surface and edge, 8px
    radius, card padding, 14px between blocks, mono title, muted description; on hover an accent
-   edge and outline. Docs pages have no raised sections, so cards never step up to --bg-subtle. */
+   edge and outline. Docs pages have no raised sections, so cards never step up to --bg-subtle.
+   The icon and the title share the first line, the description has the next to itself. */
 .md-typeset .grid.cards > ul > li {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  flex-flow: row wrap;
+  align-content: flex-start;
+  gap: 14px 10px;
   padding: var(--card-pad) calc(var(--card-pad) + 4px);
   background-color: var(--bg-raised);
   border: 1px solid var(--edge-raised);
@@ -171,10 +173,11 @@ html { font-size: 20px; }
   outline-offset: -2px;
   box-shadow: none;
 }
-.md-typeset .grid.cards > ul > li > p { margin: 0; }
-.md-typeset .grid.cards .lw-card-icon {
+.md-typeset .grid.cards > ul > li > p { flex: 1; margin: 0; }
+.md-typeset .grid.cards > ul > li > .lw-card-icon {
   width: 20px;
   height: 20px;
+  margin-top: 7px; /* level with the title's first line, also when the title wraps */
   color: var(--lw-blue);
 }
 .md-typeset .grid.cards strong a {
@@ -195,6 +198,7 @@ html { font-size: 20px; }
 }
 .md-typeset .grid.cards strong a:focus-visible { outline: none; }
 .md-typeset .grid.cards > ul > li > p:last-child {
+  flex-basis: 100%;
   font-size: 14px;
   line-height: 1.65;
   color: var(--text-muted);
