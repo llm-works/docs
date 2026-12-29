@@ -31,7 +31,7 @@ Recipes for one task each, using the packages together.
 
     **[Use a knowledge graph](knowledge-and-memory.md)**
 
-    Store facts in PostgreSQL and give them to an agent.
+    Store what relates to what, and let a model answer from it.
 
 -   :lucide-wrench:{ .lw-card-icon }
 

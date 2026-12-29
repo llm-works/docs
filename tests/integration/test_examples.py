@@ -25,7 +25,7 @@ import yaml
 ROOT = Path(__file__).parents[2] / "examples"
 EXAMPLES = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py"))
 # Examples that use llm-kelt, which keeps its data in PostgreSQL
-NEEDS_POSTGRES = {"how-to/knowledge_graph_agent.py"}
+NEEDS_POSTGRES = {"how-to/knowledge_graph.py"}
 KEY = "stub-key"
 REPLY = "Hello from the stub model"
 # An agent answers by calling its complete_task tool

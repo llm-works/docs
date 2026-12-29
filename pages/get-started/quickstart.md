@@ -54,7 +54,7 @@ Hello!
 
 ## Next
 
-- [Use a knowledge graph](../how-to/knowledge-and-memory.md): an agent that knows more than its
-  model does.
+- [Use a knowledge graph](../how-to/knowledge-and-memory.md): answers from facts the model does not
+  have.
 - [llm-gent](../llm-gent/index.md): traits, agent configuration and the HTTP runtime.
 - [llm-infer](../llm-infer/index.md): backends, routing and serving local models.
