@@ -1,6 +1,7 @@
 ---
 hide:
   - toc
+render_macros: true
 ---
 
 # Open-source building blocks for production LLM agents
@@ -44,32 +45,32 @@ works on its own; together they take an agent from a first prototype to a servic
 
 -   :lucide-bot:{ .lw-card-icon }
 
-    **[llm-gent](llm-gent/index.md)**
+    **[llm-gent](llm-gent/index.md)** {{ versions["llm-gent"].link }}
 
     Agents composed from traits, run standalone or behind an HTTP runtime.
 
 -   :lucide-brain:{ .lw-card-icon }
 
-    **[llm-kelt](llm-kelt/index.md)**
+    **[llm-kelt](llm-kelt/index.md)** {{ versions["llm-kelt"].link }}
 
     Knowledge and learning: facts, feedback and retrieval in Postgres, and fine-tuning from them.
 
 -   :lucide-braces:{ .lw-card-icon }
 
-    **[llm-saia](llm-saia/index.md)**
+    **[llm-saia](llm-saia/index.md)** {{ versions["llm-saia"].link }}
 
     Typed verbs for LLM calls: verify, critique, extract and more, each with a typed result.
 
 -   :lucide-cpu:{ .lw-card-icon }
 
-    **[llm-infer](llm-infer/index.md)**
+    **[llm-infer](llm-infer/index.md)** {{ versions["llm-infer"].link }}
 
     One client for OpenAI, Anthropic, Google and OpenAI-compatible servers, plus a server for
     local models.
 
 -   :lucide-layers:{ .lw-card-icon }
 
-    **[appinfra](appinfra/index.md)**
+    **[appinfra](appinfra/index.md)** {{ versions["appinfra"].link }}
 
     Application foundation: configuration, logging, CLI tools, services and PostgreSQL.
 

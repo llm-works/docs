@@ -200,6 +200,45 @@ html { font-size: 20px; }
   color: var(--text-muted);
 }
 
+/* --- Package versions (docsite/versions.py) --- */
+/* The main site's version on its platform page (.pkg-version): mono, bold, in the green of code
+   comments */
+.md-typeset .lw-version {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--green);
+}
+.md-typeset a.lw-version:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* On a card: at the right of the title's line, above the title's link, which covers the card */
+.md-typeset .grid.cards p:has(> .lw-version) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+.md-typeset .grid.cards a.lw-version {
+  position: relative;
+  z-index: 1;
+}
+/* On a package's pages (overrides/main.html): at the right of the page title, which wraps
+   around it */
+.md-typeset .lw-page-version {
+  float: right;
+  margin: 14px 0 0 24px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+/* The hidden ¶ after the title takes no room, or it wraps to an empty line on a phone */
+.md-typeset .lw-page-version ~ h1 .headerlink { position: absolute; }
+
 /* --- The diagrams on the Architecture page --- */
 /* Boxes look like cards: .lw-pkg is a package, .lw-other (dashed) is not one of them. */
 .lw-layers, .lw-flow { margin: 1.5em 0; }

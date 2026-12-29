@@ -3,11 +3,15 @@
 
 """Typed build configuration, validated from the `site`, `nav`, `brand` and `packages` sections."""
 
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+# A requirement from git, as pip reads it: name[extras] @ git+<repo>@<ref>
+_FROM_GIT = re.compile(r"([\w.-]+)(?:\[[^\]]*\])? @ git\+(.+)@([^@]+)")
 
 
 class _Frozen(BaseModel):
@@ -24,6 +28,8 @@ class SiteConfig(_Frozen):
     pages_dir: Path
     zensical_base: Path
     zensical_config: Path
+    # Its git requirements say which repo and ref each package is built from
+    pyproject: Path
 
     @model_validator(mode="after")
     def _docs_dir_is_disposable(self) -> "SiteConfig":
@@ -83,8 +89,8 @@ class Reference(_Frozen):
 class Package(_Frozen):
     """One package: its repo, the git ref to build from, and its docs tree.
 
-    `ref` is a tag, a branch, or <branch>@<commit> for a commit on that branch (the commit may
-    be abbreviated). The published site builds from release tags; a branch is for previews.
+    `repo` and `ref` (a tag, a branch or a full commit) come from pyproject.toml. The published
+    site builds from release tags; a branch is for previews.
 
     `docs` is both the allowlist and the package's place in the site nav: the package's docs are
     the source and are published as they are, while the arrangement (order, sections, titles) is
@@ -137,16 +143,30 @@ class BuildConfig(_Frozen):
     packages: tuple[Package, ...]
 
 
-def load_build_config(raw: Mapping[str, Any]) -> BuildConfig:
+def load_build_config(raw: Mapping[str, Any], pyproject: Mapping[str, Any]) -> BuildConfig:
     """Validate the build sections of the app config; other sections are ignored.
 
-    `packages` maps each package name to its settings, so an environment variable can override
-    one of them, e.g. INFRA_PACKAGES_APPINFRA_REF=develop.
+    `packages` maps each package name to its settings; its repo and ref are those of its git
+    requirement in `pyproject`.
     """
     sections = {key: _plain(raw.get(key)) for key in ("site", "nav", "brand")}
     packages = _plain(raw.get("packages")) or {}
-    sections["packages"] = [{"name": name, **pkg} for name, pkg in packages.items()]
+    required = _git_requirements(pyproject)
+    if missing := sorted(packages.keys() - required.keys()):
+        raise ValueError(f"pyproject.toml has no git requirement for packages: {missing}")
+    sections["packages"] = [
+        Package(name=name, repo=required[name][0], ref=required[name][1], **pkg)
+        for name, pkg in packages.items()
+    ]
     return BuildConfig.model_validate(sections)
+
+
+def _git_requirements(pyproject: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
+    """Repo and ref of each package required from git, in the dependencies or an extra."""
+    project = pyproject["project"]
+    groups = [project.get("dependencies", []), *project.get("optional-dependencies", {}).values()]
+    matches = (_FROM_GIT.fullmatch(line) for group in groups for line in group)
+    return {m[1]: (m[2], m[3]) for m in matches if m}
 
 
 def _plain(value: Any) -> Any:

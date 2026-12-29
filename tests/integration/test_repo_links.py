@@ -38,9 +38,8 @@ def test_link_to_repo_rewrites_only_changed_markdown(tmp_path: Path) -> None:
             "docs/img.gif": "GIF89a",
         },
     )
-    # Of <branch>@<commit>, the link takes the commit
     docs = ("README.md", "plain.md", "img.gif")
-    pkg = Package(name="pkg", repo=REPO, ref="main@abc1234", docs=docs)
+    pkg = Package(name="pkg", repo=REPO, ref="v1.0.0", docs=docs)
     files = {
         "guide.md": tmp_path / "docs/README.md",
         "plain.md": tmp_path / "docs/plain.md",
@@ -49,19 +48,11 @@ def test_link_to_repo_rewrites_only_changed_markdown(tmp_path: Path) -> None:
     lg = MagicMock(spec=Logger)
     linked = link_to_repo(lg, pkg, tmp_path, files)
     assert linked == {
-        "guide.md": "See the [main README](https://github.com/o/r/blob/abc1234/README.md).\n",
+        "guide.md": "See the [main README](https://github.com/o/r/blob/v1.0.0/README.md).\n",
         "plain.md": tmp_path / "docs/plain.md",
         "img.gif": tmp_path / "docs/img.gif",
     }
     assert lg.info.call_args.kwargs["extra"] == {"package": "pkg", "links": 1}
-
-
-def test_branch_with_an_empty_commit_links_to_the_branch(lg: Logger, tmp_path: Path) -> None:
-    """`develop@` is fetched at the branch tip, so its links go to the branch."""
-    _write(tmp_path, {"README.md": "r", "docs/a.md": "[r](../README.md)\n"})
-    pkg = Package(name="pkg", repo=REPO, ref="develop@", docs=("a.md",))
-    linked = link_to_repo(lg, pkg, tmp_path, {"a.md": tmp_path / "docs/a.md"})
-    assert linked["a.md"] == "[r](https://github.com/o/r/blob/develop/README.md)\n"
 
 
 def test_link_to_repo_leaves_a_repo_without_web_address(lg: Logger, tmp_path: Path) -> None:

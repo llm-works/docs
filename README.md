@@ -8,8 +8,8 @@ the LLM Works open-source packages.
 
 This repo holds the site's structure, header, styling and build tooling. Package content
 (guides, examples, docstrings) lives in each package's own repository and is fetched during the
-build, at the ref set in `etc/docsite.yaml`: `develop` while working on the site, release tags for
-the published one. Fixes to a package's docs go to that package's repository.
+build, at the version set in `pyproject.toml`: `develop` while working on the site, release tags
+for the published one. Fixes to a package's docs go to that package's repository.
 
 ## Development
 
@@ -26,8 +26,9 @@ Every target runs in `.workspace/venv` once it is there, so nothing needs to be 
 
 - `develop` is the default branch; pull requests target it.
 - `main` is what is live. A merge from `develop` into `main` is a release: it deploys the site.
-- Before that merge, set every `ref` in `etc/docsite.yaml` to a release tag, and the `examples`
-  extra in `pyproject.toml` to the same tags. The deploy stops at any other ref in the config.
+- Before that merge, set the five packages in `pyproject.toml` to release tags (`@develop` to
+  `@v1.2.3`). The build, the versions shown on the pages, the examples and CI all follow those
+  lines, and the deploy stops at anything but a release tag.
 - There are no version tags and nothing is published to PyPI.
 
 ## License

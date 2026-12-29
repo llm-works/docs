@@ -6,7 +6,6 @@ generated for sections without one."""
 
 import pytest
 
-from docsite.config import load_build_config
 from docsite.navtree import (
     SectionIndex,
     index_sections,
@@ -14,15 +13,14 @@ from docsite.navtree import (
     page_title,
     render_section_index,
 )
-from tests.conftest import build_dict, package_dict
+from tests.conftest import load_config, package_dict
 
 
 def test_package_nav_applies_renames_at_any_depth() -> None:
     """A renamed file appears in the nav under the name it is staged as."""
     docs = [{"Guide": "README.md"}, {"Sub": ["sub/README.md", "sub/x.md"]}]
     rename = {"README.md": "guide.md", "sub/README.md": "sub/overview.md"}
-    packages = {"pkg": package_dict(docs=docs, rename=rename)}
-    pkg = load_build_config(build_dict(packages=packages)).packages[0]
+    pkg = load_config(packages={"pkg": package_dict(docs=docs, rename=rename)}).packages[0]
     assert package_nav(pkg) == [{"Guide": "guide.md"}, {"Sub": ["sub/overview.md", "sub/x.md"]}]
 
 
@@ -31,7 +29,7 @@ def test_package_nav_leaves_out_files_that_are_not_pages() -> None:
     plain-text file staged as .md (LICENSE as license.md) is a page and keeps its place."""
     docs = ["intro.md", "demo/demo.gif", {"Media": ["img/a.png"]}, {"License": "LICENSE"}]
     packages = {"pkg": package_dict(docs=docs, rename={"LICENSE": "license.md"})}
-    pkg = load_build_config(build_dict(packages=packages)).packages[0]
+    pkg = load_config(packages=packages).packages[0]
     assert package_nav(pkg) == ["intro.md", {"License": "license.md"}]
 
 

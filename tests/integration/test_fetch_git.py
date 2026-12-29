@@ -3,14 +3,13 @@
 
 """Cloning packages at their refs with real git, against a local repository."""
 
-import subprocess
 from pathlib import Path
 
 import pytest
 from appinfra.log import Logger
 
 from docsite.config import Package
-from docsite.fetch import FetchError, PackageFetcher
+from docsite.fetch import FetchError, PackageFetcher, checked_out
 from tests.integration.conftest import TAG, git
 
 
@@ -32,16 +31,10 @@ def test_unknown_ref_fails(lg: Logger, package_repo: Path, tmp_path: Path) -> No
 
 
 def _commit_intro(repo: Path, text: str) -> str:
-    """Commit a new INTRO.md; return the commit, abbreviated."""
+    """Commit a new INTRO.md; return the commit."""
     (repo / "docs" / "INTRO.md").write_text(text, encoding="utf-8")
     git(repo, "commit", "--quiet", "-am", text)
-    head = subprocess.run(
-        ["git", "-C", str(repo), "rev-parse", "--short", "HEAD"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return head.stdout.strip()
+    return checked_out(repo)[0]
 
 
 def test_failed_fetch_keeps_the_checkout(lg: Logger, package_repo: Path, tmp_path: Path) -> None:
@@ -78,9 +71,9 @@ def test_only_a_new_commit_replaces_the_checkout(
     assert [p.name for p in (tmp_path / "build").iterdir()] == ["pkg"]
 
 
-def test_commit_on_a_branch_is_checked_out(lg: Logger, package_repo: Path, tmp_path: Path) -> None:
-    """<branch>@<commit> fetches that commit, abbreviated, though the branch has moved on."""
+def test_full_commit_is_checked_out(lg: Logger, package_repo: Path, tmp_path: Path) -> None:
+    """A ref can be a commit, as in pip's git requirements, though the branch has moved on."""
     older = _commit_intro(package_repo, "# Older\n")
     _commit_intro(package_repo, "# Newer\n")
-    dest = PackageFetcher(lg, tmp_path / "build").fetch(_package(package_repo, f"main@{older}"))
+    dest = PackageFetcher(lg, tmp_path / "build").fetch(_package(package_repo, older))
     assert (dest / "docs" / "INTRO.md").read_text(encoding="utf-8") == "# Older\n"

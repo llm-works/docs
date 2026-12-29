@@ -8,6 +8,8 @@ from typing import Any
 import pytest
 from appinfra.log import LogConfig, Logger, LoggerFactory
 
+from docsite.config import BuildConfig, load_build_config
+
 # pytest_suites gives each test the suite of its marker or its tests/<suite>/ directory;
 # testing destroys the loggers a test creates, so the next test can create the same name
 pytest_plugins = ["appinfra.pytest_suites", "appinfra.testing"]
@@ -21,13 +23,7 @@ def lg() -> Logger:
 
 def package_dict(**overrides: Any) -> dict[str, Any]:
     """A valid `packages` entry's settings, with fields replaced by `overrides`."""
-    pkg: dict[str, Any] = {
-        "repo": "https://github.com/llm-works/llm-saia.git",
-        "ref": "v0.6.3",
-        "docs": ["INTRO.md", "demo/demo.gif"],
-    }
-    pkg.update(overrides)
-    return pkg
+    return {"docs": ["INTRO.md", "demo/demo.gif"]} | overrides
 
 
 def build_dict(**overrides: Any) -> dict[str, Any]:
@@ -39,6 +35,7 @@ def build_dict(**overrides: Any) -> dict[str, Any]:
             "pages_dir": "pages",
             "zensical_base": "zensical.base.toml",
             "zensical_config": "zensical.toml",
+            "pyproject": "pyproject.toml",
         },
         "nav": {
             "url": "https://www.llm-works.ai/partials/nav.html",
@@ -53,3 +50,11 @@ def build_dict(**overrides: Any) -> dict[str, Any]:
     }
     cfg.update(overrides)
     return cfg
+
+
+def load_config(**overrides: Any) -> BuildConfig:
+    """The config of `build_dict`, with a pyproject.toml that requires its packages at v0.6.3."""
+    raw = build_dict(**overrides)
+    repo = "https://github.com/llm-works"
+    lines = [f"{name} @ git+{repo}/{name}.git@v0.6.3" for name in raw["packages"]]
+    return load_build_config(raw, {"project": {"dependencies": lines}})

@@ -66,15 +66,13 @@ include $(APPINFRA_SCRIPTS)/make/Makefile.clean
 
 endif
 
-# appinfra first, on its own: the examples extra's packages need it from develop, and pip cannot
-# combine a direct reference to it with the version range in pyproject.toml. `setup` then installs
-# the project's dependencies and every extra. Projects share Playwright's browser cache; without
+# appinfra first, at the version in pyproject.toml: it brings `setup`, which then installs the
+# project's dependencies and every extra. Projects share Playwright's browser cache; without
 # SKIP_BROWSER_GC, its install deletes the browsers of those it does not know.
 .PHONY: workspace
 workspace: ## Create or update .workspace/venv, the environment every target runs in
 	test -x $(WORKSPACE)/bin/python || python3 -m venv $(WORKSPACE)
-	$(WORKSPACE)/bin/python -m pip install \
-		"appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
+	$(WORKSPACE)/bin/python -m pip install "$$(grep -o 'appinfra.* @ git+[^"]*' pyproject.toml)"
 	$(MAKE) --no-print-directory setup PYTHON=$(WORKSPACE)/bin/python
 	PLAYWRIGHT_SKIP_BROWSER_GC=1 $(WORKSPACE)/bin/python -m playwright install chromium
 

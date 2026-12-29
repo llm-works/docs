@@ -1,12 +1,21 @@
 ---
 hide:
   - toc
+render_macros: true
 ---
 
 # Packages
 
 Five packages, each usable on its own. Every package section holds that package's full
-documentation and its API reference, at its latest release.
+documentation and its API reference, at the version in this table.
+
+| Package | Version | Released |
+|---|---|---|
+| [llm-gent](../llm-gent/index.md) | {{ versions["llm-gent"].link }} | {{ versions["llm-gent"].released }} |
+| [llm-kelt](../llm-kelt/index.md) | {{ versions["llm-kelt"].link }} | {{ versions["llm-kelt"].released }} |
+| [llm-saia](../llm-saia/index.md) | {{ versions["llm-saia"].link }} | {{ versions["llm-saia"].released }} |
+| [llm-infer](../llm-infer/index.md) | {{ versions["llm-infer"].link }} | {{ versions["llm-infer"].released }} |
+| [appinfra](../appinfra/index.md) | {{ versions["appinfra"].link }} | {{ versions["appinfra"].released }} |
 
 <div class="grid cards" markdown>
 

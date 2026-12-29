@@ -3,6 +3,8 @@
 
 """The CLI's one tool: the build."""
 
+import tomllib
+from pathlib import Path
 from typing import Any
 
 from appinfra.app.tools import Tool, ToolConfig
@@ -36,7 +38,9 @@ class BuildTool(Tool):
     def run(self, **kwargs: Any) -> int:
         """Run every build step; log and return 1 on a known error."""
         try:
-            Build(self.lg, load_build_config(self.app.config)).all()
+            config = self.app.config
+            pyproject = tomllib.loads(Path(config.site.pyproject).read_text(encoding="utf-8"))
+            Build(self.lg, load_build_config(config, pyproject)).all()
         except _BUILD_ERRORS as e:
             self.lg.error("build failed", extra={"exception": e})
             return 1

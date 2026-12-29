@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from docsite.cli import main
-from tests.integration.conftest import TAG, git
+from tests.integration.conftest import TAG
 
 NAV = """\
   <nav aria-label="Primary">
@@ -32,8 +32,6 @@ nav = [
 
 PACKAGE = """\
   pkg:
-    repo: {repo}
-    ref: {ref}
     rename:
       INTRO.md: intro.md
     reference:
@@ -59,6 +57,9 @@ def _inputs(tmp_path: Path) -> None:
 
 def _config(tmp_path: Path, repo: Path, package: str = PACKAGE) -> Path:
     _inputs(tmp_path)
+    (tmp_path / "pyproject.toml").write_text(
+        f'[project]\ndependencies = ["pkg @ git+{repo.as_uri()}@{TAG}"]\n', encoding="utf-8"
+    )
     etc = tmp_path / "etc"
     etc.mkdir()
     (etc / "docsite.yaml").write_text(
@@ -71,6 +72,7 @@ site:
   pages_dir: {tmp_path / "pages"}
   zensical_base: {tmp_path / "base.toml"}
   zensical_config: {tmp_path / "zensical.toml"}
+  pyproject: {tmp_path / "pyproject.toml"}
 nav:
   url: {(tmp_path / "nav-src.html").as_uri()}
   site_origin: https://www.llm-works.ai
@@ -79,7 +81,7 @@ brand:
   tokens_url: {(tmp_path / "tokens.css").as_uri()}
   nav_css_url: {(tmp_path / "nav.css").as_uri()}
 packages:
-{package.format(repo=repo, ref=TAG)}""",
+{package}""",
         encoding="utf-8",
     )
     return etc
@@ -122,18 +124,8 @@ def test_build_runs_every_step(
     assert not (docs / "pkg" / "demo" / "index.md").exists()
     python = config["project"]["plugins"]["mkdocstrings"]["handlers"]["python"]
     assert python["paths"] == [(tmp_path / "build" / "pkg").as_posix()]
-
-
-def test_environment_overrides_a_packages_ref(
-    monkeypatch: pytest.MonkeyPatch, package_repo: Path, tmp_path: Path
-) -> None:
-    """INFRA_PACKAGES_<NAME>_REF builds a preview from a branch instead of the configured tag."""
-    (package_repo / "docs" / "INTRO.md").write_text("# On main\n", encoding="utf-8")
-    git(package_repo, "commit", "--quiet", "-am", "newer")
-    monkeypatch.setenv("INFRA_PACKAGES_PKG_REF", "main")
-    assert _run(monkeypatch, _config(tmp_path, package_repo)) == 0
-    intro = tmp_path / "docs" / "pkg" / "intro.md"
-    assert intro.read_text(encoding="utf-8") == "# On main\n"
+    # The version from pyproject.toml, where pages and templates find it
+    assert config["project"]["extra"]["versions"]["pkg"]["is_release"]
 
 
 def test_failed_build_exits_1(

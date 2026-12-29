@@ -40,10 +40,10 @@ _SCHEME = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*:")
 _IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 
 
-def blob_base(repo: str, ref: str) -> str | None:
-    """The web address of the repo's files at `ref`, for a GitHub https repo; else None."""
+def repo_address(repo: str) -> str | None:
+    """The web address of a GitHub https repo; None for any other."""
     match = _GITHUB.fullmatch(repo)
-    return f"{match.group(1)}/blob/{ref}" if match else None
+    return match.group(1) if match else None
 
 
 def repo_paths(checkout: Path) -> frozenset[str]:
@@ -91,13 +91,10 @@ def link_to_repo(
 ) -> dict[str, Source]:
     """`files` (site path -> file in the checkout), with each Markdown page whose links leave
     the docs tree replaced by its rewritten text."""
-    # GitHub addresses a file by tag, branch or commit; of <branch>@<commit>, the commit, and
-    # the branch when the commit is empty, as fetch does
-    branch, _, commit = pkg.ref.partition("@")
-    base = blob_base(pkg.repo, commit or branch)
-    if base is None:
+    address = repo_address(pkg.repo)
+    if address is None:
         return dict(files)
-    links = RepoLinks(pkg.docs_root, repo_paths(checkout), base)
+    links = RepoLinks(pkg.docs_root, repo_paths(checkout), f"{address}/blob/{pkg.ref}")
     linked: dict[str, Source] = {}
     total = 0
     for site_path, src in files.items():

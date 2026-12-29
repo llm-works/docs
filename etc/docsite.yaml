@@ -20,6 +20,8 @@ site:
   # Zensical config: the tracked base, and the generated file Zensical reads
   zensical_base: zensical.base.toml
   zensical_config: zensical.toml
+  # Where the repo and version of each package are read from
+  pyproject: pyproject.toml
 
 # The header is the main site's nav, fetched live at every build so a nav change on
 # www.llm-works.ai needs only a docs rebuild, not a change here.
@@ -38,13 +40,7 @@ brand:
   nav_css_url: https://www.llm-works.ai/partials/nav.css
   timeout_s: 10
 
-# Packages by name. Each is fetched at its git `ref`: a branch, a release tag, or
-# <branch>@<commit> (pushed). All are on develop while the site is not published, so it follows the
-# packages as they change; the published site takes release tags, and deploy.yml refuses to publish
-# anything else. Change a ref together with the examples extra in pyproject.toml, which installs the
-# packages at the same refs. To try another ref in one checkout, set it in a gitignored
-# Makefile.local:
-# `serve: export INFRA_PACKAGES_<NAME>_REF := develop@9843ff` (NAME upper-cased, - as _).
+# Packages by name. The repo and version of each are in pyproject.toml, not here.
 # `docs_root` is its docs directory in the repo (default: docs). The package's docs are the source
 # and are published as they are; the arrangement is the site's. `docs` is the package's tree in
 # the site nav and its allowlist at once: only the files it lists are published, in that order.
@@ -58,8 +54,6 @@ brand:
 # {<name>: <name>/index.md} under Packages in zensical.base.toml.
 packages:
   appinfra:
-    repo: https://github.com/llm-works/appinfra.git
-    ref: develop
     docs_root: appinfra/docs
     # Zensical takes a README.md as the folder's index, which is the landing page here
     rename:
@@ -134,8 +128,6 @@ packages:
       - License: LICENSE
 
   llm-infer:
-    repo: https://github.com/llm-works/llm-infer.git
-    ref: develop
     reference:
       package: llm_infer
     docs:
@@ -149,8 +141,6 @@ packages:
       - known-issues.md
 
   llm-saia:
-    repo: https://github.com/llm-works/llm-saia.git
-    ref: develop
     reference:
       package: llm_saia
     docs:
@@ -165,8 +155,6 @@ packages:
       - demo/demo.gif
 
   llm-kelt:
-    repo: https://github.com/llm-works/llm-kelt.git
-    ref: develop
     # Zensical takes a README.md as the folder's index, which is the landing page here
     rename:
       README.md: overview.md
@@ -186,8 +174,6 @@ packages:
       - glossary.md
 
   llm-gent:
-    repo: https://github.com/llm-works/llm-gent.git
-    ref: develop
     # index.md is the landing page here (pages/llm-gent/index.md)
     rename:
       index.md: guide.md

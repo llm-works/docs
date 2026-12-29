@@ -58,6 +58,18 @@ def test_page_loads_with_header_tree_and_search(page: Page, site_url: str, path:
     assert errors == []
 
 
+def test_package_versions_are_shown_and_linked(page: Page, site_url: str) -> None:
+    """A page inside a package names its version; on a home card, the version is a link of its
+    own, above the card's."""
+    page.goto(f"{site_url}/appinfra/reference/cas/")
+    on_github = re.compile("^https://github.com/llm-works/appinfra/")
+    expect(page.locator(".lw-page-version a")).to_have_attribute("href", on_github)
+    page.goto(site_url)
+    version = page.locator(".grid.cards a.lw-version").last
+    expect(version).to_have_attribute("href", on_github)
+    version.click(trial=True)  # fails when something else would get the click
+
+
 def _open(page: Page, site_url: str, path: str) -> None:
     """Open a page of the site, ready for its links to open pages in place (instant navigation)."""
     # The theme does that only for addresses the sitemap lists
