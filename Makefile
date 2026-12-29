@@ -78,7 +78,7 @@ workspace: ## Create or update .workspace/venv, the environment every target run
 	$(MAKE) --no-print-directory setup PYTHON=$(WORKSPACE)/bin/python
 	PLAYWRIGHT_SKIP_BROWSER_GC=1 $(WORKSPACE)/bin/python -m playwright install chromium
 
-# Site: `python -m docsite build` assembles docs/, the header and zensical.toml from the pinned
+# Site: `python -m docsite build` assembles docs/, the header and zensical.toml from the
 # packages and the main-site nav; Zensical renders them. Build inputs are docsite config in
 # etc/docsite.yaml, overridable per key with INFRA_<SECTION>_<KEY> environment variables (e.g.
 # INFRA_NAV_URL for a local main-site dev server). A Makefile.local exports them to the site

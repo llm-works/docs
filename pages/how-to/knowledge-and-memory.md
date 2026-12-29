@@ -1,4 +1,4 @@
-# Answer from a knowledge graph
+# Use a knowledge graph
 
 Keep facts as a graph in llm-kelt, and let an llm-gent agent answer questions from them. The
 example stores a small team: who leads a project, who works on it, and who reports to whom.

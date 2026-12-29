@@ -29,7 +29,7 @@ Recipes for one task each, using the packages together.
 
 -   :lucide-brain:{ .lw-card-icon }
 
-    **[Answer from a knowledge graph](knowledge-and-memory.md)**
+    **[Use a knowledge graph](knowledge-and-memory.md)**
 
     Store facts in PostgreSQL and give them to an agent.
 
