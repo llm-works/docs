@@ -18,6 +18,7 @@ from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 import yaml
@@ -30,8 +31,15 @@ KEY = "stub-key"
 REPLY = "Hello from the stub model"
 # An agent answers by calling its complete_task tool
 CALL = {"name": "complete_task", "arguments": json.dumps({"status": "done", "conclusion": REPLY})}
-MESSAGE = {"role": "assistant", "tool_calls": [{"id": "1", "type": "function", "function": CALL}]}
-COMPLETION = {"choices": [{"index": 0, "message": MESSAGE, "finish_reason": "tool_calls"}]}
+TOOL_CALL = {"role": "assistant", "tool_calls": [{"id": "1", "type": "function", "function": CALL}]}
+TEXT = {"role": "assistant", "content": REPLY}
+
+
+def _completion(request: dict[str, Any]) -> dict[str, Any]:
+    """The model's reply: a tool call when the request offers tools, else plain text."""
+    message, reason = (TOOL_CALL, "tool_calls") if request.get("tools") else (TEXT, "stop")
+    choice = {"index": 0, "message": message, "finish_reason": reason}
+    return {"model": request["model"], "choices": [choice]}
 
 
 class _StubModel(BaseHTTPRequestHandler):
@@ -39,9 +47,10 @@ class _StubModel(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         """Answer a request that carries the key; refuse any other, as a hosted provider does."""
-        self.rfile.read(int(self.headers["Content-Length"]))
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         allowed = self.headers["Authorization"] == f"Bearer {KEY}"
-        body = json.dumps(COMPLETION if allowed else {"error": {"message": "no API key"}}).encode()
+        reply = _completion(request) if allowed else {"error": {"message": "no API key"}}
+        body = json.dumps(reply).encode()
         self.send_response(200 if allowed else 401)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

@@ -13,7 +13,6 @@ For a hosted provider, set OPENAI_API_KEY as well.
 """
 
 import os
-from typing import Any
 
 from appinfra.config import Config
 from appinfra.log import Logger, create_root_lg
@@ -23,6 +22,11 @@ from llm_gent.agents.default import Factory as PromptAgentFactory
 from llm_kelt import ClientContext, ClientFactory
 from llm_kelt.memory.kg import KGStore
 
+MODEL = {
+    "base_url": os.getenv("LLM_BASE_URL", "http://localhost:8000/v1"),
+    "model": os.getenv("LLM_MODEL", "default"),
+    "api_key": os.getenv("OPENAI_API_KEY"),
+}
 # Every graph record lives in a scope; this example keeps its own
 SCOPE = "example:team"
 
@@ -70,21 +74,6 @@ def load_facts(lg: Logger) -> list[str]:
         kelt.database.dispose()
 
 
-def llm_config() -> dict[str, Any]:
-    """One model backend: an OpenAI-compatible endpoint, from the environment."""
-    return {
-        "default": "main",
-        "backends": {
-            "main": {
-                "type": "openai_compatible",
-                "base_url": os.getenv("LLM_BASE_URL", "http://localhost:8000/v1"),
-                "model": os.getenv("LLM_MODEL", "default"),
-                "api_key": os.getenv("OPENAI_API_KEY"),
-            }
-        },
-    }
-
-
 def build_agent(platform: Platform) -> ChatAgent:
     """An agent that answers questions from the facts in them."""
     agent = PromptAgentFactory(platform).from_config(
@@ -108,7 +97,7 @@ def ask(agent: ChatAgent, facts: list[str], question: str) -> str:
 def main() -> None:
     lg = create_root_lg(level="warning")
     facts = load_facts(lg)
-    with PlatformFactory(lg).from_config({"llm": llm_config()}) as platform:
+    with PlatformFactory(lg).from_config({"llm": {"backends": {"local": MODEL}}}) as platform:
         agent = build_agent(platform)
         agent.start()
         try:
