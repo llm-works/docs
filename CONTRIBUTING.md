@@ -1,24 +1,27 @@
 # Contributing to llm-works/docs
 
 This repository holds the site shell and build tooling. To fix or extend a package's guides,
-examples or API docs, open a pull request on that package's repository instead; the site picks up
-the change when its pinned release tag is bumped here.
+examples or API docs, open a pull request on that package's repository instead.
 
 ## Development Setup
 
 ```bash
 git clone https://github.com/llm-works/docs.git
 cd docs
-
-python -m pip install -e ".[dev]"
+make workspace
 ```
 
 ## Running Checks
 
 ```bash
-make test           # unit tests
+make test.unit      # unit tests
+make test           # all tests
 make check          # format, lint, type check, tests
 ```
+
+Two groups of tests are skipped without what they need; CI runs both. The browser tests need the
+built site (`make build`), and the example that uses llm-kelt needs PostgreSQL with pgvector, at the
+URL in `DOCS_EXAMPLES_PG_URL`.
 
 ## Sign-off (DCO)
 

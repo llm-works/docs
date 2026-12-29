@@ -7,21 +7,27 @@ Shell and build for [docs.llm-works.ai](https://docs.llm-works.ai), the document
 the LLM Works open-source packages.
 
 This repo holds the site's structure, header, styling and build tooling. Package content
-(guides, examples, docstrings) lives in each package's own repository and is fetched at a pinned
-release tag during the build. Fixes to a package's docs go to that package's repository.
+(guides, examples, docstrings) lives in each package's own repository and is fetched during the
+build, at the ref set in `etc/docsite.yaml`: `develop` while working on the site, release tags for
+the published one. Fixes to a package's docs go to that package's repository.
 
 ## Development
 
 ```bash
-python -m pip install -e ".[dev]"
+make workspace      # set up .workspace/venv, or update it; needs Python 3.12 or newer
+make serve          # the site with live reload, on localhost:8000
 make check          # format, lint, type check, tests
 make help           # every target
 ```
+
+Every target runs in `.workspace/venv` once it is there, so nothing needs to be activated.
 
 ## Branches and releases
 
 - `develop` is the default branch; pull requests target it.
 - `main` is what is live. A merge from `develop` into `main` is a release: it deploys the site.
+- Before that merge, set every `ref` in `etc/docsite.yaml` to a release tag, and the `examples`
+  extra in `pyproject.toml` to the same tags. The deploy stops at any other ref in the config.
 - There are no version tags and nothing is published to PyPI.
 
 ## License

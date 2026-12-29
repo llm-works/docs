@@ -1,9 +1,7 @@
-// A click on a tree section's arrow only flips the section, as the theme's arrow does. A click on
-// the rest of the row, its title, opens the section's page (every section has one) and flips the
-// section: open becomes closed, closed becomes open.
-//   - its page already shown: flip it in place.
-//   - another page shown: ask tree-open.js to give the next page's tree the flipped state, and
-//     let the title's link open the page.
+// Only a tree section's arrow closes it; the arrow opens it too, as the theme's does. A click on the
+// rest of the row, its title, opens the section's page (every section has one) and never closes the
+// section: the page's own tree comes with the section open. With that page already shown, no new
+// tree comes, so a closed section is opened in place.
 (function () {
   var ROW = ".md-nav--primary .md-nav__container";
 
@@ -16,16 +14,11 @@
     var toggle = row.parentElement.querySelector(":scope > .md-nav__toggle");
     // The arrow: its label flips the section, and nothing else happens
     if (!link || !toggle || e.target.closest("label")) return;
-    var isOpen = !toggle.checked;
-    if (link.href.split("#")[0] === location.href.split("#")[0]) {
-      // Before the theme's instant navigation or the arrow's label sees the click.
-      e.preventDefault();
-      e.stopPropagation();
-      toggle.checked = isOpen;
+    if (!toggle.checked && link.href.split("#")[0] === location.href.split("#")[0]) {
+      toggle.checked = true;
       toggle.dispatchEvent(new Event("change", { bubbles: true }));
-      return;
     }
-    if (window.lwTreeOpen) window.lwTreeOpen(toggle.id, isOpen, link.href);
+    // The row beside the title: the title's link opens the page
     if (e.target.closest("a") !== link) {
       e.preventDefault();
       e.stopPropagation();

@@ -5,7 +5,8 @@
 
 import pytest
 
-from docsite.links import RepoLinks
+from docsite.config import Package
+from docsite.links import RepoLinks, follow_renames
 
 BASE = "https://github.com/o/r/blob/v1.0.0"
 # Files and directories of a repo whose docs root is pkg/docs
@@ -77,3 +78,24 @@ def test_every_link_on_a_line_is_counted() -> None:
     text = "[a](../../../README.md) `code` [b](../../../CHANGELOG.md)\n"
     expected = f"[a]({BASE}/README.md) `code` [b]({BASE}/CHANGELOG.md)\n"
     assert _rewrite(text) == (expected, 2)
+
+
+def test_links_follow_a_renamed_page() -> None:
+    """Links to a page staged in another directory, and its own, point at the new places."""
+    pkg = Package(
+        name="pkg",
+        repo="https://github.com/o/r",
+        ref="v1.0.0",
+        docs=("api/run.md", "api/run/tasks.md", "api/other.md"),
+        rename={"api/run.md": "api/run/index.md"},
+    )
+    files = {
+        "api/run/index.md": "[t](run/tasks.md#spawn) [o](other.md) [here](#x) [w](https://e.com)",
+        "api/run/tasks.md": "[up](../run.md#x) [o](../other.md)",
+        "api/other.md": "[r](run.md) [t](run/tasks.md)",
+    }
+    assert follow_renames(pkg, files) == {
+        "api/run/index.md": "[t](tasks.md#spawn) [o](../other.md) [here](#x) [w](https://e.com)",
+        "api/run/tasks.md": "[up](index.md#x) [o](../other.md)",
+        "api/other.md": "[r](run/index.md) [t](run/tasks.md)",
+    }

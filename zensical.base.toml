@@ -10,10 +10,13 @@ site_dir = "site"
 copyright = "&copy; 2026 LLM Works LLC"
 # The main site's brand tokens and nav styles first (fetched by docsite), then this site's own
 extra_css = ["assets/brand/tokens.css", "assets/brand/nav.css", "assets/extra.css"]
+# tree-reset.js before the other tree scripts: it clears what they read when they load.
 # tree-open.js before tree-scroll.js: it reopens sections in a new tree before that one measures it
 extra_javascript = [
   "assets/theme-sync.js",
   "assets/search-open.js",
+  "assets/search-colors.js",
+  "assets/tree-reset.js",
   "assets/tree-open.js",
   "assets/tree-prev.js",
   "assets/tree-scroll.js",
@@ -28,14 +31,14 @@ nav = [
     "get-started/index.md",
     { "What is LLM Works" = "get-started/what-is-llm-works.md" },
     { "Installation" = "get-started/installation.md" },
-    { "Quickstart: your first agent" = "get-started/quickstart.md" },
+    { "Hello World! agent" = "get-started/quickstart.md" },
   ] },
   { "How-to guides" = [
     "how-to/index.md",
     { "Connect a model" = "how-to/connect-a-model.md" },
     { "Make typed LLM calls" = "how-to/typed-llm-calls.md" },
     { "Build an agent" = "how-to/build-an-agent.md" },
-    { "Add knowledge and memory" = "how-to/knowledge-and-memory.md" },
+    { "Use a knowledge graph" = "how-to/knowledge-and-memory.md" },
     { "Configure and log an app" = "how-to/configure-and-log.md" },
   ] },
   { "Concepts" = [
@@ -135,6 +138,9 @@ pymdownx.details = {}
 pymdownx.highlight.anchor_linenums = true
 pymdownx.inlinehilite = {}
 pymdownx.superfences = {}
+# Pages show runnable code from examples/ verbatim (--8<-- "get-started/hello_world.py"); the
+# same files run in CI (tests/integration/test_examples.py), so a page and its code cannot drift
+pymdownx.snippets = { base_path = ["examples"], check_paths = true }
 # Icons in pages, e.g. :lucide-rocket: on cards
 pymdownx.emoji = { emoji_index = "zensical.extensions.emoji.twemoji", emoji_generator = "zensical.extensions.emoji.to_svg" }
 

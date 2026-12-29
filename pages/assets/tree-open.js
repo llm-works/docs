@@ -4,11 +4,7 @@
 // (the same on every page, since every page has the same tree), and reopen them in each new
 // page's tree.
 //
-// A section opens or closes on its own page, by its toggle. The sections a page opens because it
-// lies inside them count as opened too. A click on a section's row that opens its page and
-// flips it (tree-toggle.js) asks for that state with window.lwTreeOpen(id, open, href): the
-// tree of the page at `href` gets it, even where that page would open the section itself (it is
-// the section's own page), however long the page takes to arrive.
+// The sections a page opens, because it lies inside them or is their own page, count as opened too.
 //
 // The new tree is reopened in a mutation callback, before the browser paints it. The theme may
 // already have computed its styles by then (with those sections closed), so reopening would play
@@ -20,7 +16,6 @@
   var TOGGLE = ".md-nav--primary .md-nav__toggle[id]";
   var open = load();
   var tree = null;
-  var request = null; // {id, open, path}: the state the tree of page `path` gives section `id`
 
   function load() {
     try {
@@ -38,22 +33,16 @@
     }
   }
 
-  // Give a new tree the remembered sections and the requested state; remember the sections it
-  // opened itself.
+  // Reopen the remembered sections in a new tree; remember the sections it opened itself.
   function sync(nav) {
-    // A request is for the page its click opens. Any other page's tree drops it: another click
-    // came first, or the click opened no page.
-    var asked = request && request.path === location.pathname ? request : null;
-    request = null;
     var changed = [];
     nav.querySelectorAll(".md-nav__toggle[id]").forEach(function (toggle) {
-      var want = asked && toggle.id === asked.id ? asked.open : open.has(toggle.id) || toggle.checked;
-      if (toggle.checked !== want) {
+      if (!toggle.checked && open.has(toggle.id)) {
         toggle.parentElement.classList.add("lw-tree-restore");
         changed.push(toggle.parentElement);
-        toggle.checked = want;
+        toggle.checked = true;
       }
-      if (want) open.add(toggle.id);
+      if (toggle.checked) open.add(toggle.id);
     });
     save();
     if (changed.length) {
@@ -64,13 +53,6 @@
       });
     }
   }
-
-  window.lwTreeOpen = function (id, isOpen, href) {
-    if (isOpen) open.add(id);
-    else open.delete(id);
-    save();
-    request = { id: id, open: isOpen, path: new URL(href, location.href).pathname };
-  };
 
   function check() {
     var nav = document.querySelector(".md-nav--primary");

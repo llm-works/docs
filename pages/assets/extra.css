@@ -28,26 +28,103 @@ html { font-size: 20px; }
 /* The content column and the footer take it, so the page lines up with the nav */
 :root { --lw-container: 1080px; }
 
-/* --- The theme's palette from the brand tokens --- */
-/* Same specificity as the theme's own scheme selectors, and later, so these win. The tokens
-   switch with html.light-mode, which the header script sets together with the scheme. */
-[data-md-color-scheme] {
+/* --- The palette: the main site's colors and no others --- */
+/* Every color comes from its tokens.css: no mixes, no colors of the theme's or of this file's own
+   (#f4f4f5 is the text on its blue buttons). The tokens switch with html.light-mode, which the
+   header script sets together with the scheme. Both attributes, for a specificity above the
+   theme's scheme and primary color selectors. */
+[data-md-color-scheme][data-md-color-primary] {
+  /* Blue text, icons and outlines; --accent-dim and --accent fill the buttons */
+  --lw-blue: var(--accent);
   --md-default-bg-color: var(--bg);
+  --md-default-bg-color--light: var(--bg);
+  --md-default-bg-color--lighter: var(--bg);
+  --md-default-bg-color--lightest: var(--bg);
   --md-default-fg-color: var(--text);
   --md-default-fg-color--light: var(--text-muted);
-  --md-accent-fg-color: var(--accent);
-  --md-typeset-a-color: var(--accent);
+  --md-default-fg-color--lighter: var(--border);
+  --md-default-fg-color--lightest: var(--edge-raised);
+  --md-primary-fg-color: var(--bg);
+  --md-accent-fg-color: var(--lw-blue);
+  --md-accent-fg-color--transparent: transparent;
+  --md-accent-bg-color: #f4f4f5;
+  --md-typeset-a-color: var(--lw-blue);
+  --md-typeset-table-color: var(--edge-raised);
+  --md-typeset-table-color--light: transparent;
+  --md-shadow-z1: none;
+  --md-shadow-z2: none;
+  --md-shadow-z3: none;
+
+  /* Code, as in the main site's samples; what they do not show is plain text */
+  --md-code-bg-color: var(--bg-raised);
+  --md-code-bg-color--light: var(--bg-raised);
+  --md-code-bg-color--lighter: var(--bg-raised);
+  --md-code-fg-color: var(--text);
+  --md-code-hl-keyword-color: var(--code-keyword);
+  --md-code-hl-string-color: var(--code-string);
+  --md-code-hl-special-color: var(--code-string);
+  --md-code-hl-comment-color: var(--code-comment);
+  --md-code-hl-function-color: var(--code-name);
+  --md-code-hl-constant-color: var(--code-builtin);
+  --md-code-hl-name-color: var(--text);
+  --md-code-hl-number-color: var(--text);
+  --md-code-hl-operator-color: var(--text);
+  --md-code-hl-punctuation-color: var(--text);
+  --md-code-hl-variable-color: var(--text);
+  --md-code-hl-generic-color: var(--text-muted);
+
+  /* The reference's symbols ("c", "m", "mod"), in the color their kind has in code */
+  --doc-symbol-module-fg-color: var(--code-string);
+  --doc-symbol-class-fg-color: var(--code-name);
+  --doc-symbol-type_alias-fg-color: var(--code-name);
+  --doc-symbol-function-fg-color: var(--code-keyword);
+  --doc-symbol-method-fg-color: var(--code-keyword);
+  --doc-symbol-attribute-fg-color: var(--code-decorator);
+  --doc-symbol-parameter-fg-color: var(--text-muted);
+  --doc-symbol-type_parameter-fg-color: var(--text-muted);
 }
-/* A browser without color-mix() keeps the theme's own value (a custom property cannot fall back
-   to an earlier declaration: it is invalid only where it is used) */
+/* --accent reads too dark as text on the dark page (4.53:1); this is the palette's lighter blue */
+[data-md-color-scheme="slate"][data-md-color-primary] { --lw-blue: var(--code-name); }
+
+/* Code the theme groups differently: module names and YAML keys, decorators, directives */
+.highlight :is(.nn, .nt) { color: var(--text); }
+.highlight .nd { color: var(--code-decorator); }
+.highlight .cp { color: var(--code-keyword); }
+.highlight :is(.c, .c1, .cm) { font-style: italic; }
+[data-md-color-scheme="default"] .highlight :is(.c, .c1, .cm) { font-weight: 500; }
+/* A block has the main site's edge; inline code with a link has no surface, so that the link has
+   the contrast of any other */
+.md-typeset pre > code,
+.md-typeset .doc-import > code { border: 1px solid var(--edge-raised); }
+.md-typeset a code,
+.md-typeset :not(pre) > code:has(a) { background: none; }
+
+/* Pure white in the theme's dark mode */
+[data-md-color-scheme] .md-typeset :is(h1, h2, h3, h4, h5, h6) { color: var(--text); }
+
+/* Notes, warnings and examples: the page background with an edge, not a tint per kind */
+[data-md-color-scheme] .md-typeset :is(.admonition, details) {
+  background-color: var(--bg);
+  border: 1px solid var(--edge-raised);
+}
+[data-md-color-scheme] .md-typeset :is(.admonition-title, summary)::before { background-color: var(--lw-blue); }
+[data-md-color-scheme] .md-typeset summary::after { color: var(--lw-blue); }
+
+/* Controls the theme paints too faint, or fades */
+.md-typeset .headerlink,
+.md-code__button { color: var(--text-muted); }
+.md-path__item:not(:first-child)::before { background-color: var(--text-muted); }
+.md-typeset small.doc-label { opacity: 1; }
+:focus-visible { outline-color: var(--lw-blue); }
+
+/* "Back to top" and the drawer, without the theme's shadows; the page behind the drawer shows
+   through as it does through the main site's nav */
+.md-top { border: 1px solid var(--edge-raised); }
+.md-top:is(:hover, :focus),
+.md-sidebar--secondary .md-sidebar-button:is(:hover, :focus) { background-color: var(--accent-dim); }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
-  [data-md-color-scheme] {
-    --md-accent-fg-color--transparent: color-mix(in srgb, var(--accent) 8%, transparent);
-  }
+  .md-overlay { background-color: color-mix(in srgb, var(--bg) 85%, transparent); }
 }
-[data-md-color-scheme="default"] { --md-primary-fg-color: var(--accent); }
-/* Dark: the primary color is the page background, so nothing the theme paints with it stands out. */
-[data-md-color-scheme="slate"] { --md-primary-fg-color: var(--bg); }
 
 /* Body text as the main site's long-form text (blog, story): its font, 16px on 28px lines, no
    letter-spacing. The theme sets .75rem (15px) on 1.8 with -.01em. Headings and code in the
@@ -89,8 +166,8 @@ html { font-size: 20px; }
 }
 .md-typeset .grid.cards > ul > li:hover,
 .md-typeset .grid.cards > ul > li:focus-within {
-  border-color: var(--accent);
-  outline: 2px solid var(--accent);
+  border-color: var(--lw-blue);
+  outline: 2px solid var(--lw-blue);
   outline-offset: -2px;
   box-shadow: none;
 }
@@ -98,7 +175,7 @@ html { font-size: 20px; }
 .md-typeset .grid.cards .lw-card-icon {
   width: 20px;
   height: 20px;
-  color: var(--accent);
+  color: var(--lw-blue);
 }
 .md-typeset .grid.cards strong a {
   font-family: var(--mono);
@@ -123,7 +200,9 @@ html { font-size: 20px; }
   color: var(--text-muted);
 }
 
-/* --- Tables: compact rows (the theme's padding makes a one-line parameter row ~48px tall) --- */
+/* --- Tables: the sidebar's and card descriptions' 14px (the theme's .64rem is 12.8px, small next
+   to the 16px body text), in compact rows (its padding makes a one-line row ~48px tall) --- */
+.md-typeset table:not([class]) { font-size: 14px; }
 .md-typeset table:not([class]) th,
 .md-typeset table:not([class]) td {
   padding: 0.4em 0.9em;
@@ -204,7 +283,7 @@ html { font-size: 20px; }
 .md-typeset a.lw-link {
   font-family: var(--mono);
   font-size: 13px;
-  color: var(--accent);
+  color: var(--lw-blue);
   text-decoration: none;
 }
 .md-typeset a.lw-link:hover { text-decoration: underline; }
@@ -234,38 +313,29 @@ html { font-size: 20px; }
   font-weight: 700;
 }
 .md-nav--primary .md-nav__link { color: var(--text-muted); }
-.md-nav--primary .md-nav__link--active,
-.md-nav--primary .md-nav__link:hover { color: var(--accent); }
 
-/* A section's row, its title and its arrow, is one item (a click on either opens the section's
-   page, tree-toggle.js): it highlights as one, like a page's row, instead of the theme's two
-   boxes. !important: the theme's hover rules for the two boxes are more specific. */
+/* A section's row, its title and its arrow, highlights as one item, like a page's row, instead of
+   the theme's two boxes. !important: the theme's rules for the two boxes are more specific. */
 .md-nav--primary .md-nav__container > .md-nav__link { background: none !important; }
-.md-nav--primary .md-nav__container:hover {
-  background-color: var(--md-default-fg-color--lightest);
-}
-.md-nav--primary .md-nav__container:hover > .md-nav__link { color: var(--accent) !important; }
-.md-nav--primary .md-nav__container:has(> .md-nav__link--active) {
-  background-color: var(--md-accent-fg-color--transparent);
-}
+/* Blue: the current page, which also has an edge, and the page read before it (tree-prev.js) */
+.md-nav--primary a.md-nav__link.lw-tree-prev,
+.md-nav--primary .md-nav__container:has(> a.lw-tree-prev) > .md-nav__link { color: var(--lw-blue); }
+.md-nav--primary a.md-nav__link--active,
 .md-nav--primary .md-nav__container:has(> .md-nav__link--active) > .md-nav__link {
-  color: var(--accent) !important;
+  color: var(--lw-blue) !important;
 }
-
-/* The page read before this one (tree-prev.js): a lighter blue, between the current page's blue
-   and the other items' text */
-.md-nav--primary a.md-nav__link.lw-tree-prev:not(.md-nav__link--active),
-.md-nav--primary .md-nav__container:has(> a.lw-tree-prev) > .md-nav__link {
-  /* Without color-mix(), the current page's blue */
-  color: var(--accent);
+.md-nav--primary .md-nav__item > a.md-nav__link--active,
+.md-nav--primary .md-nav__container:has(> .md-nav__link--active) {
+  box-shadow: inset 0 0 0 1px var(--edge-raised);
 }
-/* In @supports: a value with var() that fails only when computed makes the property unset, not
-   the declaration before it */
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .md-nav--primary a.md-nav__link.lw-tree-prev:not(.md-nav__link--active),
-  .md-nav--primary .md-nav__container:has(> a.lw-tree-prev) > .md-nav__link {
-    color: color-mix(in srgb, var(--accent) 50%, var(--text-muted));
-  }
+/* Hovered: raised, in the text color, as the main site's nav */
+.md-nav--primary .md-nav__item > a.md-nav__link:not(.md-nav__link--active):hover,
+.md-nav--primary .md-nav__container:not(:has(> .md-nav__link--active)):hover {
+  background-color: var(--bg-raised) !important;
+}
+.md-nav--primary .md-nav__item > a.md-nav__link:not(.md-nav__link--active):hover,
+.md-nav--primary .md-nav__container:not(:has(> .md-nav__link--active)):hover > .md-nav__link {
+  color: var(--text) !important;
 }
 
 /* --- Search above the tree, outside its scroll container (overrides/main.html) --- */
@@ -295,6 +365,13 @@ html { font-size: 20px; }
     border-bottom: 1px solid var(--edge-raised);
   }
   .md-sidebar--primary .md-sidebar__inner { padding: 8px 0; }
+}
+
+/* Empty room below the tree, so that it stays in place when a section closes (tree-scroll.js) */
+.md-sidebar--primary .md-sidebar__inner::after {
+  content: "";
+  display: block;
+  height: var(--lw-tree-room, 0);
 }
 
 /* --- Header: the main site's nav (nav.css) inside the theme's sticky header --- */
@@ -362,6 +439,7 @@ html { scrollbar-gutter: auto; }
      that much than the theme's full-height card; the theme's .4rem inset stays at the bottom */
   .md-sidebar--primary {
     height: calc(100% - var(--lw-nav-h) - var(--lw-docbar-h) - .4rem);
+    border: 1px solid var(--edge-raised);
   }
 }
 

@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: Copyright 2026 The llm-works-docs Authors
+
+"""The site's example code (examples/) runs against the packages of the `examples` extra.
+
+Each example is a script with a main() that prints the model's answer. The model is a stub: an
+endpoint on localhost, reached through the environment variables the pages tell readers to set.
+Examples that store data need PostgreSQL with pgvector, at the URL in DOCS_EXAMPLES_PG_URL (CI
+runs one as a service); without it they are skipped.
+"""
+
+import importlib.util
+import json
+import os
+import threading
+import tomllib
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).parents[2] / "examples"
+EXAMPLES = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py"))
+# Examples that use llm-kelt, which keeps its data in PostgreSQL
+NEEDS_POSTGRES = {"how-to/knowledge_graph_agent.py"}
+KEY = "stub-key"
+REPLY = "Hello from the stub model"
+# An agent answers by calling its complete_task tool
+CALL = {"name": "complete_task", "arguments": json.dumps({"status": "done", "conclusion": REPLY})}
+MESSAGE = {"role": "assistant", "tool_calls": [{"id": "1", "type": "function", "function": CALL}]}
+COMPLETION = {"choices": [{"index": 0, "message": MESSAGE, "finish_reason": "tool_calls"}]}
+
+
+class _StubModel(BaseHTTPRequestHandler):
+    """An OpenAI-compatible endpoint that gives every question the same answer."""
+
+    def do_POST(self) -> None:
+        """Answer a request that carries the key; refuse any other, as a hosted provider does."""
+        self.rfile.read(int(self.headers["Content-Length"]))
+        allowed = self.headers["Authorization"] == f"Bearer {KEY}"
+        body = json.dumps(COMPLETION if allowed else {"error": {"message": "no API key"}}).encode()
+        self.send_response(200 if allowed else 401)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        """No request log on stderr."""
+
+
+@pytest.fixture
+def stub_model(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The stub on a free local port, set in the environment as the pages describe."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _StubModel)
+    # The poll interval is how long shutdown() waits
+    thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+    thread.start()
+    monkeypatch.setenv("LLM_BASE_URL", f"http://127.0.0.1:{server.server_address[1]}/v1")
+    monkeypatch.setenv("LLM_MODEL", "stub")
+    monkeypatch.setenv("OPENAI_API_KEY", KEY)
+    yield
+    server.shutdown()
+    server.server_close()
+
+
+def _load(path: Path) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.usefixtures("stub_model")
+@pytest.mark.parametrize("example", EXAMPLES)
+def test_example_runs_with_a_stub_model(
+    example: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """main() runs to the end and prints the model's answer."""
+    if example in NEEDS_POSTGRES:
+        url = os.environ.get("DOCS_EXAMPLES_PG_URL")
+        if not url:
+            pytest.skip("needs PostgreSQL with pgvector: set DOCS_EXAMPLES_PG_URL")
+        # llm-kelt reads its database URL from config; an INFRA_ variable overrides it
+        monkeypatch.setenv("INFRA_DBS_MAIN_URL", url)
+    _load(ROOT / example).main()
+    assert REPLY in capsys.readouterr().out
+
+
+def test_examples_run_against_the_documented_versions() -> None:
+    """The examples extra installs each package at the ref its docs come from."""
+    config = yaml.safe_load((ROOT.parent / "etc/docsite.yaml").read_text(encoding="utf-8"))
+    project = tomllib.loads((ROOT.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    # appinfra is not in the extra: it is installed first, on its own (`make workspace`)
+    documented = {
+        f"{name} @ git+{package['repo']}@{package['ref']}"
+        for name, package in config["packages"].items()
+        if name != "appinfra"
+    }
+    assert set(project["optional-dependencies"]["examples"]) == documented

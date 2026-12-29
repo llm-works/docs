@@ -32,10 +32,25 @@ APPINFRA_PYTEST_COVERAGE_MARKERS ?= unit or integration
 # Docstring coverage threshold (percentage)
 APPINFRA_DEV_DOCSTRING_THRESHOLD ?= 90
 
+# The project's own environment, made by `make workspace`: once it is there, every target runs in
+# it. Not a shared one: pytest loads every installed plugin, so the browser tests' plugin would run
+# in other projects' tests too.
+WORKSPACE := $(CURDIR)/.workspace/venv
+WORKSPACE_APPINFRA := $(wildcard $(WORKSPACE)/bin/appinfra)
+ifneq ($(WORKSPACE_APPINFRA),)
+PYTHON ?= $(WORKSPACE)/bin/python
+endif
+
+# `make workspace` installs the framework, so it runs without it
+ifneq ($(MAKECMDGOALS),workspace)
+
 # Locate the framework once, before the first include; the environment and the command line
-# can still name another copy.
+# can still name another copy. The path is the last word: a warning can come before it.
 ifeq ($(origin APPINFRA_SCRIPTS),undefined)
-APPINFRA_SCRIPTS := $(shell appinfra scripts-path)
+APPINFRA_SCRIPTS := $(lastword $(shell $(or $(WORKSPACE_APPINFRA),appinfra) scripts-path))
+endif
+ifeq ($(APPINFRA_SCRIPTS),)
+$(error appinfra is not installed: run `make workspace` first)
 endif
 
 # Include framework (config first: it loads Makefile.local). Makefile.docs is left out: it drives
@@ -49,7 +64,21 @@ include $(APPINFRA_SCRIPTS)/make/Makefile.pytest
 include $(APPINFRA_SCRIPTS)/make/Makefile.install
 include $(APPINFRA_SCRIPTS)/make/Makefile.clean
 
-# Site: `python -m docsite build` assembles docs/, the header and zensical.toml from the pinned
+endif
+
+# appinfra first, on its own: the examples extra's packages need it from develop, and pip cannot
+# combine a direct reference to it with the version range in pyproject.toml. `setup` then installs
+# the project's dependencies and every extra. Projects share Playwright's browser cache; without
+# SKIP_BROWSER_GC, its install deletes the browsers of those it does not know.
+.PHONY: workspace
+workspace: ## Create or update .workspace/venv, the environment every target runs in
+	test -x $(WORKSPACE)/bin/python || python3 -m venv $(WORKSPACE)
+	$(WORKSPACE)/bin/python -m pip install \
+		"appinfra[check] @ git+https://github.com/llm-works/appinfra.git@develop"
+	$(MAKE) --no-print-directory setup PYTHON=$(WORKSPACE)/bin/python
+	PLAYWRIGHT_SKIP_BROWSER_GC=1 $(WORKSPACE)/bin/python -m playwright install chromium
+
+# Site: `python -m docsite build` assembles docs/, the header and zensical.toml from the
 # packages and the main-site nav; Zensical renders them. Build inputs are docsite config in
 # etc/docsite.yaml, overridable per key with INFRA_<SECTION>_<KEY> environment variables (e.g.
 # INFRA_NAV_URL for a local main-site dev server). A Makefile.local exports them to the site
@@ -62,9 +91,9 @@ SITE_ADDR ?= localhost:8000
 .PHONY: build serve
 
 build: ## Build the docs site into site/
-	python -m docsite build
-	zensical build --clean
+	$(PYTHON) -m docsite build
+	$(PYTHON) -m zensical build --clean
 
 serve: ## Build the site inputs, then serve with live reload on SITE_ADDR (default localhost:8000)
-	python -m docsite build
-	zensical serve --dev-addr $(SITE_ADDR)
+	$(PYTHON) -m docsite build
+	$(PYTHON) -m zensical serve --dev-addr $(SITE_ADDR)
