@@ -5,8 +5,8 @@
 stylesheets."""
 
 import http.client
-import shutil
 import subprocess
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -31,32 +31,51 @@ class PackageFetcher:
         self._build_dir = build_dir
 
     def fetch(self, pkg: Package) -> Path:
-        """Clone `pkg` at its ref into <build_dir>/<name>, replacing an older checkout.
-
-        A tag or a branch is a shallow clone of its tip. <branch>@<commit> clones the branch's
-        history, which an abbreviated commit needs to resolve, and checks the commit out; a
-        commit that is not on the branch is not in the clone, and fails.
-        """
+        """Check `pkg` out at its ref into <build_dir>/<name>; an unchanged checkout stays as is."""
         dest = self._build_dir / pkg.name
-        if dest.exists():
-            shutil.rmtree(dest)
         self._build_dir.mkdir(parents=True, exist_ok=True)
-        branch, _, commit = pkg.ref.partition("@")
-        depth = [] if commit else ["--depth", "1"]
-        _git(
-            "-c", "advice.detachedHead=false", "clone", "--quiet", "--single-branch", *depth,
-            "--branch", branch, "--", pkg.repo, str(dest),
-        )  # fmt: skip
-        if commit:
-            _git(
-                "-C", str(dest), "-c", "advice.detachedHead=false",
-                "checkout", "--quiet", commit, "--",
-            )  # fmt: skip
-        head = _git("-C", str(dest), "rev-parse", "--short", "HEAD")
+        # Cloned aside, then swapped in: `make serve` may be reading the old checkout, and takes an
+        # installed version of the package, or stops, when the sources are missing
+        with tempfile.TemporaryDirectory(prefix=".fetch-", dir=self._build_dir) as tmp:
+            clone = Path(tmp) / "new"
+            head = _clone(pkg, clone)
+            if not _is_clean_checkout(dest, head):
+                if dest.exists():
+                    dest.rename(Path(tmp) / "old")
+                clone.rename(dest)
         self._lg.info(
-            "package fetched", extra={"package": pkg.name, "ref": pkg.ref, "commit": head}
+            "package fetched", extra={"package": pkg.name, "ref": pkg.ref, "commit": head[:7]}
         )
         return dest
+
+
+def _clone(pkg: Package, dest: Path) -> str:
+    """Clone `pkg` at its ref into `dest`; return the commit.
+
+    A tag or a branch is a shallow clone of its tip. <branch>@<commit> clones the branch's
+    history, which an abbreviated commit needs to resolve, and checks the commit out; a commit
+    that is not on the branch is not in the clone, and fails.
+    """
+    branch, _, commit = pkg.ref.partition("@")
+    depth = [] if commit else ["--depth", "1"]
+    _git(
+        "-c", "advice.detachedHead=false", "clone", "--quiet", "--single-branch", *depth,
+        "--branch", branch, "--", pkg.repo, str(dest),
+    )  # fmt: skip
+    if commit:
+        _git(
+            "-C", str(dest), "-c", "advice.detachedHead=false",
+            "checkout", "--quiet", commit, "--",
+        )  # fmt: skip
+    return _git("-C", str(dest), "rev-parse", "HEAD")
+
+
+def _is_clean_checkout(path: Path, commit: str) -> bool:
+    """Whether `path` is a git checkout of `commit` with nothing changed in it."""
+    if not (path / ".git").is_dir():
+        return False
+    head = _git("-C", str(path), "rev-parse", "HEAD")
+    return head == commit and not _git("-C", str(path), "status", "--porcelain")
 
 
 def _git(*args: str) -> str:

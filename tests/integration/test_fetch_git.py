@@ -44,6 +44,30 @@ def _commit_intro(repo: Path, text: str) -> str:
     return head.stdout.strip()
 
 
+def test_failed_fetch_keeps_the_checkout(lg: Logger, package_repo: Path, tmp_path: Path) -> None:
+    """The old checkout stays until its replacement is complete: a live server reads it."""
+    fetcher = PackageFetcher(lg, tmp_path / "build")
+    dest = fetcher.fetch(_package(package_repo))
+    with pytest.raises(FetchError):
+        fetcher.fetch(_package(package_repo, "v9.9.9"))
+    assert (dest / "docs" / "INTRO.md").is_file()
+
+
+def test_only_a_new_commit_replaces_the_checkout(
+    lg: Logger, package_repo: Path, tmp_path: Path
+) -> None:
+    """Fetching the same commit again leaves the files alone; a new commit replaces them."""
+    fetcher = PackageFetcher(lg, tmp_path / "build")
+    intro = fetcher.fetch(_package(package_repo, "main")) / "docs" / "INTRO.md"
+    before = intro.stat().st_ino, intro.stat().st_mtime_ns
+    fetcher.fetch(_package(package_repo, "main"))
+    assert (intro.stat().st_ino, intro.stat().st_mtime_ns) == before
+    _commit_intro(package_repo, "# Newer\n")
+    fetcher.fetch(_package(package_repo, "main"))
+    assert intro.read_text(encoding="utf-8") == "# Newer\n"
+    assert [p.name for p in (tmp_path / "build").iterdir()] == ["pkg"]
+
+
 def test_commit_on_a_branch_is_checked_out(lg: Logger, package_repo: Path, tmp_path: Path) -> None:
     """<branch>@<commit> fetches that commit, abbreviated, though the branch has moved on."""
     older = _commit_intro(package_repo, "# Older\n")
