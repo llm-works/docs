@@ -70,8 +70,8 @@ A flow can save its progress. After a stop or a crash, it continues from the las
 ## From one agent to 100,000
 
 appinfra's runtime runs a task as a coroutine, a thread or a process of its own, all with the same
-call. 100,000 idle agents take about 1 GB in one process, and less than 1 KB of each is the
-runtime's. The models are the limit, not the runtime.
+call. It adds less than 1 KB to an idle coroutine, and 100,000 idle agents take about 1 GB in one
+process. The models are the limit, not the runtime.
 
 <div class="lw-flow lw-agents" markdown>
 <div class="lw-other" markdown>
