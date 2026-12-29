@@ -4,13 +4,12 @@
 """The CLI's one tool: the build."""
 
 import tomllib
-from pathlib import Path
 from typing import Any
 
 from appinfra.app.tools import Tool, ToolConfig
 
 from ..build import Build
-from ..config import load_build_config
+from ..config import SiteConfig, load_build_config
 from ..fetch import FetchError
 from ..reference import ReferenceSourceError
 from ..siteconf import SiteConfigError
@@ -39,7 +38,8 @@ class BuildTool(Tool):
         """Run every build step; log and return 1 on a known error."""
         try:
             config = self.app.config
-            pyproject = tomllib.loads(Path(config.site.pyproject).read_text(encoding="utf-8"))
+            site = SiteConfig.model_validate(config.site)
+            pyproject = tomllib.loads(site.pyproject.read_text(encoding="utf-8"))
             Build(self.lg, load_build_config(config, pyproject)).all()
         except _BUILD_ERRORS as e:
             self.lg.error("build failed", extra={"exception": e})

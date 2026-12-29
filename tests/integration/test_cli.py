@@ -136,6 +136,21 @@ def test_failed_build_exits_1(
     assert _run(monkeypatch, _config(tmp_path, package_repo, package)) == 1
 
 
+@pytest.mark.parametrize(
+    ("text", "changed"),
+    [("  pkg:\n", "  pkg:\n    ref: main\n"), ("  pyproject: ", "  # ")],
+    ids=["ref in the config", "no pyproject"],
+)
+def test_misplaced_or_missing_version_source_exits_1(
+    monkeypatch: pytest.MonkeyPatch, package_repo: Path, tmp_path: Path, text: str, changed: str
+) -> None:
+    """A version set in the config, or no pyproject.toml to take it from, is a config error."""
+    etc = _config(tmp_path, package_repo)
+    config = etc / "docsite.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace(text, changed), encoding="utf-8")
+    assert _run(monkeypatch, etc) == 1
+
+
 def test_package_without_landing_page_fails(
     monkeypatch: pytest.MonkeyPatch, package_repo: Path, tmp_path: Path
 ) -> None:

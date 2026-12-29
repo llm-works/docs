@@ -3,6 +3,7 @@
 
 """Cloning packages at their refs with real git, against a local repository."""
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -77,3 +78,18 @@ def test_full_commit_is_checked_out(lg: Logger, package_repo: Path, tmp_path: Pa
     _commit_intro(package_repo, "# Newer\n")
     dest = PackageFetcher(lg, tmp_path / "build").fetch(_package(package_repo, older))
     assert (dest / "docs" / "INTRO.md").read_text(encoding="utf-8") == "# Older\n"
+
+
+def test_checked_out_reads_a_signed_commit(
+    monkeypatch: pytest.MonkeyPatch, package_repo: Path, tmp_path: Path
+) -> None:
+    """With log.showSignature set, git prints the signature check before the commit."""
+    key = tmp_path / "key"
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
+    signing = ("-c", "gpg.format=ssh", "-c", f"user.signingkey={key}")
+    git(package_repo, *signing, "commit", "--quiet", "--allow-empty", "-S", "-m", "signed")
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "log.showSignature")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "true")
+    commit, date = checked_out(package_repo)
+    assert (len(commit), len(date)) == (40, len("2026-12-29"))

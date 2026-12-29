@@ -5,7 +5,6 @@
 
 import os
 import tomllib
-from dataclasses import asdict
 from pathlib import Path
 
 import tomli_w
@@ -19,7 +18,7 @@ from .reference import reference_modules, reference_nav, reference_pages
 from .siteconf import render_site_config
 from .sitenav import render_header
 from .stage import DocsStager, Source, StageError, merge, sync_tree, text_pages
-from .versions import shown_version
+from .versions import ShownVersion, shown_version
 
 NAV_SOURCE = "nav.html"
 # Where fetch saves the brand stylesheets in build_dir, and where stage puts them in docs_dir
@@ -107,11 +106,8 @@ class Build:
         ]
         # Zensical resolves docs_dir from the config file's directory
         docs_dir = os.path.relpath(site.docs_dir.resolve(), site.zensical_config.parent.resolve())
-        config = render_site_config(base, trees, sources, Path(docs_dir).as_posix())
-        config["project"].setdefault("extra", {})["versions"] = {
-            pkg.name: asdict(shown_version(pkg, *checked_out(site.build_dir / pkg.name)))
-            for pkg in self._cfg.packages
-        }
+        docs_path = Path(docs_dir).as_posix()
+        config = render_site_config(base, trees, sources, self._versions(), docs_path)
         site.zensical_config.write_text(tomli_w.dumps(config), encoding="utf-8")
         self._lg.info("site config rendered", extra={"output": str(site.zensical_config)})
         return site.zensical_config
@@ -128,6 +124,14 @@ class Build:
         if pkg.reference is None:
             return None
         return reference_modules(self._cfg.site.build_dir / pkg.name, pkg.reference)
+
+    def _versions(self) -> dict[str, ShownVersion]:
+        """The version to show for each package, from its checkout."""
+        build_dir = self._cfg.site.build_dir
+        return {
+            pkg.name: shown_version(pkg, *checked_out(build_dir / pkg.name))
+            for pkg in self._cfg.packages
+        }
 
     @property
     def _nav_source(self) -> Path:

@@ -27,13 +27,13 @@ def test_one_page_per_package_linking_its_subpackages() -> None:
     )
 
 
-def test_own_page_names_the_ref_and_renders_the_top_level() -> None:
+def test_own_page_names_the_package_and_renders_its_top_level() -> None:
     """The reference's page says what it is generated from, links the top-level modules and
-    renders the package itself."""
+    renders the package itself. The version is beside the title, from the template."""
     pkg = load_config(packages=PACKAGES).packages[0]
     index = reference_pages(pkg, MODULES)["reference/index.md"]
     assert f"# {NAV_TITLE}" in index
-    assert "llm-saia v0.6.3" in index
+    assert "type hints of llm-saia. Each page" in index
     assert "Packages: [`core`](core.md), [`verbs`](verbs/index.md)" in index
     assert index.endswith("::: llm_saia\n")
 

@@ -50,7 +50,7 @@ jobs:
           # editable: the build reads etc/docsite.yaml relative to the docsite sources
           python -m pip install -e .
 
-      # The committed etc/docsite.yaml only, no INFRA_* overrides
+      # The committed etc/docsite.yaml and pyproject.toml only, no INFRA_* overrides
       - name: Build the site
         run: |
           python -m docsite build

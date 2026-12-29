@@ -23,7 +23,8 @@ dependencies = [
     # The packages this site documents are required from git, here and in the examples extra. These
     # five lines are the only place that sets their versions: the docs are built from them, the
     # pages show them, and the examples run against them. develop while working on the site;
-    # release tags (@v1.2.3) to publish it, which deploy.yml checks.
+    # release tags (@v1.2.3) to publish it, which deploy.yml checks. Keep one package a line, spaced
+    # and quoted as below: docsite/config.py, the Makefile and deploy.yml look for that exact form.
     # validation: pydantic, for the build config models. A release needs to be newer than 0.15.0,
     # whose SPDX check rejects this repo's MIT headers
     "appinfra[validation] @ git+https://github.com/llm-works/appinfra.git@develop",

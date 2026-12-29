@@ -60,7 +60,9 @@ def _clone(pkg: Package, dest: Path) -> str:
 
 def checked_out(checkout: Path) -> tuple[str, str]:
     """The commit a checkout is at, and that commit's date as YYYY-MM-DD."""
-    commit, date = _git("-C", str(checkout), "log", "-1", "--format=%H %cs").split()
+    # log.showSignature in the user's git config would print a signature check first
+    log = ("log", "-1", "--no-show-signature", "--format=%H %cs")
+    commit, date = _git("-C", str(checkout), *log).split()
     return commit, date
 
 

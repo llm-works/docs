@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-# A requirement from git, as pip reads it: name[extras] @ git+<repo>@<ref>
+# A requirement from git in the one form pyproject.toml uses: name[extras] @ git+<repo>@<ref>
 _FROM_GIT = re.compile(r"([\w.-]+)(?:\[[^\]]*\])? @ git\+(.+)@([^@]+)")
 
 
@@ -151,6 +151,8 @@ def load_build_config(raw: Mapping[str, Any], pyproject: Mapping[str, Any]) -> B
     """
     sections = {key: _plain(raw.get(key)) for key in ("site", "nav", "brand")}
     packages = _plain(raw.get("packages")) or {}
+    if misplaced := sorted(name for name, pkg in packages.items() if {"repo", "ref"} & set(pkg)):
+        raise ValueError(f"repo and ref are set in pyproject.toml, not here: {misplaced}")
     required = _git_requirements(pyproject)
     if missing := sorted(packages.keys() - required.keys()):
         raise ValueError(f"pyproject.toml has no git requirement for packages: {missing}")

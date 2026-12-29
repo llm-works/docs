@@ -81,7 +81,8 @@ workspace: ## Create or update .workspace/venv, the environment every target run
 # etc/docsite.yaml, overridable per key with INFRA_<SECTION>_<KEY> environment variables (e.g.
 # INFRA_NAV_URL for a local main-site dev server). A Makefile.local exports them to the site
 # targets only (`build serve: export INFRA_NAV_URL := ...`): appinfra's own tools read INFRA_*
-# as well and reject paths their config does not declare.
+# as well and reject paths their config does not declare. The packages' versions are not in that
+# config but in pyproject.toml, without an override.
 
 # The dev server's address (Zensical's default); set SITE_ADDR := host:port in Makefile.local.
 SITE_ADDR ?= localhost:8000
