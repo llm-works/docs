@@ -27,7 +27,7 @@ LLM_BASE_URL=http://localhost:8000/v1 LLM_MODEL=my-model python connect_a_model.
 
 ## Claude
 
-Install `pip install 'llm-infer[anthropic]'`, set `ANTHROPIC_API_KEY`, and create the client with:
+Run `pip install 'llm-infer[anthropic]'`, set `ANTHROPIC_API_KEY`, and create the client with:
 
 ```python
 factory.anthropic(default_model="claude-opus-5-6")
