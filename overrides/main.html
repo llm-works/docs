@@ -47,3 +47,8 @@
     </div>
   {% endif %}
 {% endblock %}
+
+{% block content %}
+  {{ super() }}
+  {% include "partials/pager.html" %}
+{% endblock %}

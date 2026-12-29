@@ -31,8 +31,3 @@ for several providers uses llm-infer.
 | Get typed, checked results from an LLM | llm-saia (with llm-infer for the model) |
 | Give an application memory, retrieval or training data | llm-kelt |
 | Build an agent | llm-gent, which installs the rest |
-
-## Next
-
-- [Installation](installation.md)
-- [Hello World! agent](quickstart.md)

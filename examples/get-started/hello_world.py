@@ -11,27 +11,17 @@ For a hosted provider, set OPENAI_API_KEY as well.
 """
 
 import os
-from typing import Any
 
 from appinfra.log import create_root_lg
 from llm_gent import Platform, PlatformFactory
 from llm_gent.agents.default import ChatAgent
 from llm_gent.agents.default import Factory as PromptAgentFactory
 
-
-def llm_config() -> dict[str, Any]:
-    """One model backend: an OpenAI-compatible endpoint, from the environment."""
-    return {
-        "default": "main",
-        "backends": {
-            "main": {
-                "type": "openai_compatible",
-                "base_url": os.getenv("LLM_BASE_URL", "http://localhost:8000/v1"),
-                "model": os.getenv("LLM_MODEL", "default"),
-                "api_key": os.getenv("OPENAI_API_KEY"),
-            }
-        },
-    }
+MODEL = {
+    "base_url": os.getenv("LLM_BASE_URL", "http://localhost:8000/v1"),
+    "model": os.getenv("LLM_MODEL", "default"),
+    "api_key": os.getenv("OPENAI_API_KEY"),
+}
 
 
 def build_agent(platform: Platform) -> ChatAgent:
@@ -50,7 +40,7 @@ def build_agent(platform: Platform) -> ChatAgent:
 
 def main() -> None:
     lg = create_root_lg(level="warning")
-    with PlatformFactory(lg).from_config({"llm": llm_config()}) as platform:
+    with PlatformFactory(lg).from_config({"llm": {"backends": {"local": MODEL}}}) as platform:
         agent = build_agent(platform)
         agent.start()
         try:

@@ -1,59 +1,52 @@
 # Use a knowledge graph
 
-Keep facts as a graph in llm-kelt, and let an llm-gent agent answer questions from them. The
-example stores a small team: who leads a project, who works on it, and who reports to whom.
-
-## What you need
-
-- llm-gent (`pip install llm-gent`), which brings in llm-kelt.
-- A model that supports tool calls, as in the [Hello World! agent](../get-started/quickstart.md).
-- PostgreSQL 16 or newer with pgvector. This starts one in a container (podman or docker), where
-  llm-kelt looks for it by default:
-
-    ```bash
-    appinfra pg up
-    ```
-
-    To use another server, see the [llm-kelt quickstart](../llm-kelt/quickstart.md).
-
-## The agent
-
-Save this as `knowledge_graph_agent.py`:
-
-```python
---8<-- "how-to/knowledge_graph_agent.py"
-```
-
-- `load_facts` opens llm-kelt on the database in its config, fills the graph, reads it back and
-  closes the connection.
-- `fill_graph` stores the people and the project as entities, and connects them with
-  relationships. Every record belongs to a scope; `SCOPE` keeps this example's apart from others
-  in the same database.
-- `graph_facts` turns each relationship into a sentence, such as "bob reports to alice".
-- `ask` sends those sentences and the question in one message. The agent's `directive` tells it to
-  answer only from them.
-
-The example passes on the whole graph. With a larger one, read only the entities a question is
-about; [Knowledge graph](../llm-kelt/knowledge-graph.md) shows how to look them up.
-
-## Run it
+llm-kelt keeps a graph of named things and how they relate, in PostgreSQL. Look up the thing a
+question is about, and give the model what the graph knows about it.
 
 ```bash
-LLM_BASE_URL=http://localhost:8000/v1 LLM_MODEL=my-model python knowledge_graph_agent.py
+pip install llm-kelt
+appinfra pg up
 ```
 
-For a hosted provider, use its base URL and model name, and set `OPENAI_API_KEY`.
+The second command starts PostgreSQL with pgvector in a container (podman or docker), where
+llm-kelt looks for it by default. To use your own server, see the
+[llm-kelt quickstart](../llm-kelt/quickstart.md).
 
-The wording depends on the model; the answer is something like:
+Save this as `knowledge_graph.py`:
+
+```python
+--8<-- "how-to/knowledge_graph.py"
+```
+
+Run it with the values for your model, as in [Connect a model](connect-a-model.md):
+
+```bash
+LLM_BASE_URL=http://localhost:8000/v1 LLM_MODEL=my-model python knowledge_graph.py
+```
+
+It prints the facts it found, then the answer, whose wording depends on the model:
 
 ```text
-Bob works on Project Atlas and reports to Alice.
+alice leads project atlas
+bob works on project atlas
+You can ask Alice, who leads the project, or Bob, who works on it.
 ```
+
+- `save_team` stores entities (Alice, Bob, Project Atlas) and the relationships between them.
+- `facts_about` finds an entity by its name and reads its relationships. That Bob reports to Alice
+  is in the graph too, but it is not about the project, so the model never sees it.
+- `SCOPE` says where the records are stored. Lookups also search the broader scopes, here `example`
+  and `global`. [Knowledge graph](../llm-kelt/knowledge-graph.md) explains scopes, other names for
+  an entity (aliases) and links to stored facts.
 
 `appinfra pg down` stops the database.
 
-## Next
+## In an agent
 
-- [Knowledge graph](../llm-kelt/knowledge-graph.md): scopes, aliases and links to stored facts.
-- [Context injection and RAG](../llm-kelt/context-and-rag.md): facts picked by how well they match
-  the question.
+An agent takes the facts the same way: put them in the message you give to `agent.ask`, as in the
+[Hello World! agent](../get-started/quickstart.md).
+
+## Without a graph
+
+When your facts are plain sentences rather than things and relations, llm-kelt can pick the ones
+that match a question. See [Context injection and RAG](../llm-kelt/context-and-rag.md).

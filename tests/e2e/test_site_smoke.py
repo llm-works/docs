@@ -123,6 +123,29 @@ def test_back_shows_the_current_page_in_the_tree(page: Page, site_url: str) -> N
     expect(current).to_be_in_viewport()
 
 
+def test_previous_and_next_open_the_neighbours_in_the_tree(page: Page, site_url: str) -> None:
+    """The links at the end of a page lead through the pages in the tree's order."""
+    pager = page.get_by_role("navigation", name="Previous and next page")
+    _open(page, site_url, "how-to/connect-a-model/")
+    pager.get_by_role("link", name="Next").click()
+    expect(page).to_have_url(f"{site_url}/how-to/typed-llm-calls/")
+    pager.get_by_role("link", name="Previous").click()
+    expect(page).to_have_url(f"{site_url}/how-to/connect-a-model/")
+
+
+def test_previous_and_next_sit_right_above_the_footer(page: Page, site_url: str) -> None:
+    """The space below the links is the same on a page that scrolls and on a short one."""
+    page.goto(f"{site_url}/how-to/connect-a-model/")
+    gaps = []
+    for height in (400, 3000):  # in the taller window, the page is short
+        page.set_viewport_size({"width": 1280, "height": height})
+        links = page.locator(".lw-pager").bounding_box()
+        footer = page.locator(".lw-footer").bounding_box()
+        assert links is not None and footer is not None
+        gaps.append(footer["y"] - links["y"] - links["height"])
+    assert gaps[1] == pytest.approx(gaps[0], abs=1)
+
+
 def test_reset_in_the_address_shows_the_tree_as_on_a_first_visit(page: Page, site_url: str) -> None:
     """?reset closes the sections opened earlier in the tab, and is dropped from the address."""
     open_sections = page.locator(f"{TREE} .md-nav__toggle:checked")

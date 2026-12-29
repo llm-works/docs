@@ -3,35 +3,53 @@
 
 """The site's example code (examples/) runs against the packages of the `examples` extra.
 
-Each example is a script with a main() that prints the model's answer. The model is a stub: an
+Each example is a script that prints the model's answer. The model is a stub: an
 endpoint on localhost, reached through the environment variables the pages tell readers to set.
 Examples that store data need PostgreSQL with pgvector, at the URL in DOCS_EXAMPLES_PG_URL (CI
 runs one as a service); without it they are skipped.
 """
 
-import importlib.util
 import json
 import os
+import runpy
+import sys
 import threading
 import tomllib
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from types import ModuleType
+from typing import Any
 
 import pytest
 import yaml
 
 ROOT = Path(__file__).parents[2] / "examples"
-EXAMPLES = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py"))
+# Has a test of its own: it takes the model from its config file, and a command
+APP = "how-to/assistant.py"
+EXAMPLES = sorted({p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py")} - {APP})
 # Examples that use llm-kelt, which keeps its data in PostgreSQL
-NEEDS_POSTGRES = {"how-to/knowledge_graph_agent.py"}
+NEEDS_POSTGRES = {"how-to/knowledge_graph.py"}
 KEY = "stub-key"
 REPLY = "Hello from the stub model"
 # An agent answers by calling its complete_task tool
 CALL = {"name": "complete_task", "arguments": json.dumps({"status": "done", "conclusion": REPLY})}
-MESSAGE = {"role": "assistant", "tool_calls": [{"id": "1", "type": "function", "function": CALL}]}
-COMPLETION = {"choices": [{"index": 0, "message": MESSAGE, "finish_reason": "tool_calls"}]}
+TOOL_CALL = {"role": "assistant", "tool_calls": [{"id": "1", "type": "function", "function": CALL}]}
+
+
+def _content(request: dict[str, Any]) -> str:
+    """The reply as text: JSON with every field filled in when the request has a schema."""
+    if "response_format" not in request:
+        return REPLY
+    fields = request["response_format"]["json_schema"]["schema"]["properties"]
+    return json.dumps({k: REPLY if f["type"] == "string" else True for k, f in fields.items()})
+
+
+def _completion(request: dict[str, Any]) -> dict[str, Any]:
+    """The model's reply: a tool call when the request offers tools, else text."""
+    text = {"role": "assistant", "content": _content(request)}
+    message, reason = (TOOL_CALL, "tool_calls") if request.get("tools") else (text, "stop")
+    choice = {"index": 0, "message": message, "finish_reason": reason}
+    return {"model": request["model"], "choices": [choice]}
 
 
 class _StubModel(BaseHTTPRequestHandler):
@@ -39,9 +57,10 @@ class _StubModel(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         """Answer a request that carries the key; refuse any other, as a hosted provider does."""
-        self.rfile.read(int(self.headers["Content-Length"]))
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         allowed = self.headers["Authorization"] == f"Bearer {KEY}"
-        body = json.dumps(COMPLETION if allowed else {"error": {"message": "no API key"}}).encode()
+        reply = _completion(request) if allowed else {"error": {"message": "no API key"}}
+        body = json.dumps(reply).encode()
         self.send_response(200 if allowed else 401)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -67,27 +86,32 @@ def stub_model(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     server.server_close()
 
 
-def _load(path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(path.stem, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 @pytest.mark.usefixtures("stub_model")
 @pytest.mark.parametrize("example", EXAMPLES)
 def test_example_runs_with_a_stub_model(
     example: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """main() runs to the end and prints the model's answer."""
+    """The script runs to the end and prints the model's answer."""
     if example in NEEDS_POSTGRES:
         url = os.environ.get("DOCS_EXAMPLES_PG_URL")
         if not url:
             pytest.skip("needs PostgreSQL with pgvector: set DOCS_EXAMPLES_PG_URL")
         # llm-kelt reads its database URL from config; an INFRA_ variable overrides it
         monkeypatch.setenv("INFRA_DBS_MAIN_URL", url)
-    _load(ROOT / example).main()
+    runpy.run_path(str(ROOT / example), run_name="__main__")
+    assert REPLY in capsys.readouterr().out
+
+
+@pytest.mark.usefixtures("stub_model")
+def test_app_takes_its_model_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An INFRA_ variable replaces the address in the config, which reads OPENAI_API_KEY itself."""
+    monkeypatch.setenv("INFRA_LLM_BACKENDS_LOCAL_BASE_URL", os.environ["LLM_BASE_URL"])
+    monkeypatch.setattr(sys, "argv", ["assistant.py", "ask", "Say hello."])
+    with pytest.raises(SystemExit) as exited:
+        runpy.run_path(str(ROOT / APP), run_name="__main__")
+    assert exited.value.code == 0
     assert REPLY in capsys.readouterr().out
 
 

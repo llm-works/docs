@@ -13,7 +13,7 @@ from appinfra.log import LogConfig, Logger, LoggerFactory
 pytest_plugins = ["appinfra.pytest_suites", "appinfra.testing"]
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def lg() -> Logger:
     """A real logger that only prints errors, for tests that do not inspect log calls."""
     return LoggerFactory.create_root(LogConfig.from_params(level="error"))

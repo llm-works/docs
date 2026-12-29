@@ -26,8 +26,8 @@ Save this as `hello_world.py`:
 --8<-- "get-started/hello_world.py"
 ```
 
-- `llm_config` describes one model backend. llm-infer talks to it; the same shape takes
-  several backends, with routing and fallback between them.
+- `MODEL` says where your model is; llm-gent's default config covers the rest.
+  [Connect a model](../how-to/connect-a-model.md) has the addresses of common servers.
 - `PlatformFactory` builds the platform: what all agents of a program share, here the connection
   to the model. The end of the `with` block closes it.
 - `build_agent` creates the agent on that platform from a plain config dict. `directive` is its
@@ -54,7 +54,7 @@ Hello!
 
 ## Next
 
-- [Use a knowledge graph](../how-to/knowledge-and-memory.md): an agent that knows more than its
-  model does.
+- [Use a knowledge graph](../how-to/knowledge-and-memory.md): answers from facts the model does not
+  have.
 - [llm-gent](../llm-gent/index.md): traits, agent configuration and the HTTP runtime.
 - [llm-infer](../llm-infer/index.md): backends, routing and serving local models.
