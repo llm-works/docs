@@ -12,6 +12,7 @@ runs one as a service); without it they are skipped.
 import json
 import os
 import runpy
+import sys
 import threading
 import tomllib
 from collections.abc import Iterator
@@ -23,7 +24,9 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).parents[2] / "examples"
-EXAMPLES = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py"))
+# Has a test of its own: it takes the model from its config file, and a command
+APP = "how-to/assistant.py"
+EXAMPLES = sorted({p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py")} - {APP})
 # Examples that use llm-kelt, which keeps its data in PostgreSQL
 NEEDS_POSTGRES = {"how-to/knowledge_graph.py"}
 KEY = "stub-key"
@@ -96,6 +99,20 @@ def test_example_runs_with_a_stub_model(
         # llm-kelt reads its database URL from config; an INFRA_ variable overrides it
         monkeypatch.setenv("INFRA_DBS_MAIN_URL", url)
     runpy.run_path(str(ROOT / example), run_name="__main__")
+    assert REPLY in capsys.readouterr().out
+
+
+@pytest.mark.usefixtures("stub_model")
+def test_app_takes_its_model_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """INFRA_ variables replace the settings in the app's config file."""
+    monkeypatch.setenv("INFRA_LLM_BACKENDS_LOCAL_BASE_URL", os.environ["LLM_BASE_URL"])
+    monkeypatch.setenv("INFRA_LLM_BACKENDS_LOCAL_API_KEY", KEY)
+    monkeypatch.setattr(sys, "argv", ["assistant.py", "ask", "Say hello."])
+    with pytest.raises(SystemExit) as exited:
+        runpy.run_path(str(ROOT / APP), run_name="__main__")
+    assert exited.value.code == 0
     assert REPLY in capsys.readouterr().out
 
 

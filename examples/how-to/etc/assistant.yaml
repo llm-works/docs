@@ -1,0 +1,9 @@
+logging:
+  level: warning
+
+llm:
+  backends:
+    local:
+      base_url: http://localhost:8000/v1
+      model: my-model
+      api_key: null  # set INFRA_LLM_BACKENDS_LOCAL_API_KEY instead
