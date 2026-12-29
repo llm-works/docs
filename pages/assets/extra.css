@@ -232,21 +232,13 @@ html { font-size: 20px; }
 .md-typeset :is(.lw-pkg, .lw-other) .twemoji { --md-icon-size: 24px; color: var(--lw-blue); }
 .md-typeset .lw-other .twemoji { color: var(--text-muted); }
 
-/* The layers: a package's box stands on the ones it uses */
+/* The layers: a package's box stands on the ones it requires. The page names each box's area. */
 .lw-layers {
   display: grid;
   grid-template: "app app app" 48px "gent gent gent" auto "kelt kelt kelt" auto
     "saia infer models" auto "saia base data" auto / 226fr 276fr 196fr;
   gap: 8px;
 }
-.lw-layers > :nth-child(1) { grid-area: app; }
-.lw-layers > :nth-child(2) { grid-area: gent; }
-.lw-layers > :nth-child(3) { grid-area: kelt; }
-.lw-layers > :nth-child(4) { grid-area: saia; }
-.lw-layers > :nth-child(5) { grid-area: infer; }
-.lw-layers > :nth-child(6) { grid-area: models; }
-.lw-layers > :nth-child(7) { grid-area: base; }
-.lw-layers > :nth-child(8) { grid-area: data; }
 .md-typeset .lw-layers > p {
   position: relative;
   display: flex;
@@ -262,8 +254,8 @@ html { font-size: 20px; }
   outline: 1px solid var(--lw-blue);
 }
 /* The line from a package to the server it talks to */
-.md-typeset .lw-layers > :is(:nth-child(6), :nth-child(8)) { margin-left: 32px; }
-.lw-layers > :is(:nth-child(6), :nth-child(8))::before {
+.md-typeset .lw-layers > .lw-server { margin-left: 32px; }
+.lw-server::before {
   content: "";
   position: absolute;
   right: 100%;
@@ -340,9 +332,9 @@ html { font-size: 20px; }
   border: 1px solid var(--edge-raised);
   border-radius: 6px;
 }
-/* Arrows between two layers: a call and its reply */
-.lw-flow :is(.lw-both, .lw-goal, .lw-result, .lw-next)::before,
-.lw-flow .lw-verb::after {
+/* Arrows to the layer above or below: a call and its reply */
+.lw-flow :is(.lw-above, .lw-goal, .lw-result, .lw-next)::before,
+.lw-flow .lw-below::after {
   content: "";
   position: absolute;
   bottom: calc(100% + 1px);
@@ -352,7 +344,7 @@ html { font-size: 20px; }
   background-color: var(--lw-blue);
   clip-path: var(--both);
 }
-.lw-flow .lw-verb::after { top: calc(100% + 1px); }
+.lw-flow .lw-below::after { top: calc(100% + 1px); }
 /* The goal goes in and the result comes out, past the loop */
 .lw-flow :is(.lw-goal, .lw-result)::before {
   top: 100%;
@@ -393,13 +385,13 @@ html { font-size: 20px; }
 }
 .lw-again span { position: absolute; bottom: 100%; white-space: nowrap; }
 
-/* The agents, in the flow's layers: the one in the middle is asked and asks the others, and the
-   arrows up are appinfra running them */
+/* The agents, in the flow's layers. The arrows sit where the flow's do, and only their direction
+   differs: both ways where an agent is asked or asks another, up where appinfra runs them. */
 .lw-agents { --loop: 0px; }
 .lw-agents p.lw-goal { grid-column: 3; }
 .lw-agents :is(.lw-goal, .lw-next)::before { clip-path: var(--both); }
-.lw-agents .lw-verb::after,
-.lw-agents .lw-both::before { clip-path: var(--down); transform: scaleY(-1); }
+.lw-agents .lw-below::after,
+.lw-agents .lw-above::before { clip-path: var(--down); transform: scaleY(-1); }
 /* A module, under its package's name */
 .lw-agents p:first-child { flex-wrap: wrap; align-content: center; row-gap: 0; }
 .md-typeset .lw-agents small {
@@ -421,9 +413,9 @@ html { font-size: 20px; }
     circle, var(--lw-blue) var(--dot), transparent calc(var(--dot) + 0.5px)
   ) center / var(--pitch) var(--pitch) space;
 }
-.lw-kinds p:nth-child(2) { --dot: 0.8px; --pitch: 4px; }
-.lw-kinds p:nth-child(3) { --dot: 2.5px; --pitch: 10.6px; }
-.lw-kinds p:nth-child(4) { --dot: 8px; --pitch: 32px; }
+.lw-coroutine { --dot: 0.8px; --pitch: 4px; }
+.lw-thread { --dot: 2.5px; --pitch: 10.6px; }
+.lw-process { --dot: 8px; --pitch: 32px; }
 
 /* On a phone: a server's box goes under the package that talks to it, and the flow's columns and
    text shrink */
@@ -432,8 +424,8 @@ html { font-size: 20px; }
     grid-template: "app app" 48px "gent gent" auto "kelt kelt" auto "saia infer" auto
       "saia models" 48px "saia base" auto "saia data" 48px / 2fr 3fr;
   }
-  .md-typeset .lw-layers > :is(:nth-child(6), :nth-child(8)) { margin-left: 0; }
-  .lw-layers > :is(:nth-child(6), :nth-child(8))::before { content: none; }
+  .md-typeset .lw-layers > .lw-server { margin-left: 0; }
+  .lw-server::before { content: none; }
   .md-typeset .lw-layers > p { padding: 9px 40px 9px 12px; }
   .lw-layers .twemoji { right: 10px; }
   .lw-flow { --label: 60px; --gap: 20px; --col-gap: 14px; --inset: 7px; --size: min(11px, 2.9vw); }
