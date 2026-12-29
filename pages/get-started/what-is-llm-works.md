@@ -18,10 +18,10 @@ From the agent at the top down to the foundation:
 
 ## How they fit together
 
-Each package builds on the ones below it. llm-infer runs on appinfra; llm-kelt uses llm-infer
-and llm-saia; llm-gent brings them all together in an agent. An application can stop at any
-level: a script that only needs typed calls uses llm-saia, a service that only needs one client
-for several providers uses llm-infer.
+llm-saia and appinfra stand on their own. llm-infer runs on appinfra; llm-kelt uses llm-infer and
+llm-saia; llm-gent brings them all together in an agent. An application can stop at any level: a
+script that only needs typed calls uses llm-saia, a service that only needs one client for several
+providers uses llm-infer. [Architecture](../concepts/architecture.md) shows the layers.
 
 ## Which ones you need
 
